@@ -1,0 +1,10 @@
+# portable Python and models created on first run
+Tools/ai_env/
+Tools/docling_libs/
+Tools/docling_models/
+__pycache__/
+*.pyc
+# outputs and test documents
+*.md.tmp
+test_docs/
+output/

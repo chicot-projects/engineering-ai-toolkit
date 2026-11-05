@@ -1,0 +1,378 @@
+import os, sys, subprocess, warnings, importlib.util
+warnings.filterwarnings("ignore", category=RuntimeWarning)
+
+# ПРОВЕРКА И АВТОУСТАНОВКА: yt-dlp с расширением curl_cffi (нужен для --impersonate,
+# без него скачивание с Instagram/TikTok падает с "Impersonate target is not available")
+# и imageio-ffmpeg (нужен для склейки видео+звука).
+required_check = ['yt_dlp', 'curl_cffi', 'imageio_ffmpeg']
+missing = [name for name in required_check if importlib.util.find_spec(name) is None]
+
+if missing:
+    print('===================================================')
+    print('[СИСТЕМА] АВТОМАТИЧЕСКАЯ НАСТРОЙКА PORTABLE-СРЕДЫ')
+    print('===================================================')
+    print('Загружаю компоненты для скачивания медиа...')
+    print()
+    try:
+        # yt-dlp[default,curl_cffi] — версия curl_cffi подбирается yt-dlp автоматически
+        # под совместимую; отдельная установка "curl-cffi" без этого может поставить
+        # несовместимую версию и снова всё сломать.
+        subprocess.run([sys.executable, '-m', 'pip', 'install',
+                         'yt-dlp[default,curl_cffi]', 'imageio-ffmpeg', '--no-cache-dir'], check=True)
+        print('\n[СИСТЕМА] Настройка завершена! Перезапустите утилиту.')
+        input('Нажмите Enter для выхода...')
+        sys.exit()
+    except Exception as e:
+        print(f'\n[ОШИБКА АВТОУСТАНОВКИ]: {e}')
+        input('Нажмите Enter для выхода...')
+        sys.exit()
+
+try:
+    import imageio_ffmpeg
+    ffmpeg_dir = os.path.dirname(imageio_ffmpeg.get_ffmpeg_exe())
+    os.environ["PATH"] += os.pathsep + ffmpeg_dir; ffmpeg_path = imageio_ffmpeg.get_ffmpeg_exe()
+except Exception: ffmpeg_path = None
+
+
+def parse_time(t):
+    """Переводит "01:02:03", "2:45" или просто "165" (секунды) в число секунд (float)."""
+    t = (t or '').strip().replace(',', '.')
+    if not t: return 0.0
+    seconds = 0.0
+    for part in t.split(':'):
+        seconds = seconds * 60 + float(part)
+    return seconds
+
+
+def unique_cut_path(base, ext, start_sec, end_sec):
+    """Имя результата вида "<имя>_cut_004101-005101.mp4" (чч мм сс начала и конца фрагмента).
+    Если такой файл уже есть — добавляется номер (_2, _3, ...), чтобы ничего не затиралось."""
+    def hms(s):
+        s = int(s)
+        return f'{s // 3600:02d}{s % 3600 // 60:02d}{s % 60:02d}'
+    end_label = hms(end_sec) if end_sec is not None else 'end'
+    candidate = f'{base}_cut_{hms(start_sec)}-{end_label}{ext}'
+    n = 2
+    while os.path.exists(candidate):
+        candidate = f'{base}_cut_{hms(start_sec)}-{end_label}_{n}{ext}'
+        n += 1
+    return candidate
+
+
+def ask_downscale(prompt_text='Уменьшить видео до 1080p? Заметно ускоряет точную обрезку 4K/2K (y/N): '):
+    return input(prompt_text).strip().lower() == 'y'
+
+
+def reencode_args(ext, downscale=False):
+    """Параметры перекодирования для точной обрезки.
+    veryfast — в разы быстрее стандартного preset, crf 20 — визуально без потерь.
+    Масштабирование до 1080p применяется только если исходник выше 1080p (меньшие не растягиваются)."""
+    ext = ext.lower()
+    if ext == '.mp3': return ['-c:a', 'libmp3lame', '-q:a', '0']
+    if ext in ('.m4a', '.aac', '.wav', '.flac', '.ogg', '.opus'): return ['-c:a', 'aac']
+    args = ['-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-c:a', 'aac']
+    if downscale: args += ['-vf', "scale=-2:'min(1080,ih)'"]
+    return args
+
+
+def cut_local_file():
+    """Режим 2: обрезка уже скачанного файла на компьютере через ffmpeg."""
+    print('\n===================================================\n    ОБРЕЗКА ЛОКАЛЬНОГО ФАЙЛА (ВИДЕО/АУДИО)\n===================================================')
+    file_input = input('Перетащите файл в окно или вставьте путь к нему: ').strip().strip('"').strip("'")
+    if not file_input or not os.path.isfile(file_input):
+        print('\n[ОШИБКА]: файл не найден по указанному пути.')
+        input('Нажмите Enter для выхода...'); sys.exit()
+    if not ffmpeg_path:
+        print('\n[ОШИБКА]: ffmpeg не найден (imageio-ffmpeg не установлен). Перезапустите утилиту для автонастройки.')
+        input('Нажмите Enter для выхода...'); sys.exit()
+
+    print('\nУкажите время НАЧАЛА фрагмента (напр. 00:01:30, 1:30 или 90 — просто секунды).\nПусто = с самого начала файла.')
+    start_sec = parse_time(input('НАЧАЛО: ').strip())
+
+    print('Укажите время ОКОНЧАНИЯ фрагмента (в том же формате).\nПусто = до самого конца файла.')
+    end_raw = input('ОКОНЧАНИЕ: ').strip()
+    duration_args = []
+    if end_raw:
+        end_sec = parse_time(end_raw)
+        if end_sec <= start_sec:
+            print('\n[ОШИБКА]: время окончания должно быть позже времени начала.')
+            input('Нажмите Enter для выхода...'); sys.exit()
+        duration_args = ['-t', str(end_sec - start_sec)]
+
+    print('\nВыберите режим обрезки:\n1 - Быстро (без пересжатия; начало может сдвинуться на пару секунд до ближайшего опорного кадра)\n2 - Точно (с пересжатием; режет ровно по указанным секундам, но медленнее)')
+    cut_mode = input('Ваш выбор (1 или 2): ').strip()
+    downscale = ask_downscale() if (cut_mode == '2' and os.path.splitext(file_input)[1].lower() in ('.mp4', '.mkv', '.mov', '.avi', '.webm', '.m4v')) else False
+
+    base, ext = os.path.splitext(file_input)
+    end_val = (start_sec + float(duration_args[1])) if duration_args else None
+    out_path = unique_cut_path(base, ext, start_sec, end_val)
+
+    if cut_mode == '2':
+        # Точная обрезка: -ss ДО -i при перекодировании тоже покадрово точен, но ffmpeg не декодирует
+        # всё, что идёт до начала фрагмента (раньше файл читался с самого начала — это сильно тормозило)
+        cmd = [ffmpeg_path, '-y', '-ss', str(start_sec), '-i', file_input] + duration_args + reencode_args(ext, downscale) + [out_path]
+    else:
+        # Быстрая обрезка: -ss ДО -i — мгновенный переход без перекодирования потоков
+        cmd = [ffmpeg_path, '-y', '-ss', str(start_sec), '-i', file_input] + duration_args + ['-c', 'copy', '-avoid_negative_ts', 'make_zero', out_path]
+
+    print('\n[СИСТЕМА] Обрезаю файл, подождите...\n')
+    try:
+        subprocess.run(cmd, check=True)
+        print('\n' + '='*50 + f'\nУСПЕШНО! Обрезанный файл сохранён здесь:\n{out_path}\n' + '='*50)
+    except Exception as e:
+        print(f'\n[ОШИБКА ОБРЕЗКИ]: {e}')
+    input('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...')
+    sys.exit()
+
+
+MEDIA_EXTS = ('.mp4', '.mkv', '.mov', '.avi', '.webm', '.m4v', '.flv', '.wmv', '.ts', '.mpg', '.mpeg', '.3gp',
+              '.mp3', '.m4a', '.aac', '.wav', '.flac', '.ogg', '.opus')
+
+
+def parse_dropped_paths(raw):
+    """Разбирает строку с одним или несколькими путями (перетаскивание файлов в окно даёт пути в кавычках
+    через пробел). Папки раскрываются в список медиафайлов внутри (без вложенных папок)."""
+    import re
+    raw = raw.strip()
+    single = raw.strip('"').strip("'")
+    items = [single] if os.path.exists(single) else [a or b for a, b in re.findall(r'"([^"]+)"|(\S+)', raw)]
+    files = []
+    for item in items:
+        item = item.strip().strip('"').strip("'")
+        if os.path.isdir(item):
+            for name in sorted(os.listdir(item)):
+                full = os.path.join(item, name)
+                if os.path.isfile(full) and name.lower().endswith(MEDIA_EXTS): files.append(full)
+        elif os.path.isfile(item): files.append(item)
+        else: print(f'[ПРОПУСК] не найден: {item}')
+    return files
+
+
+def unique_audio_path(base, ext):
+    """Имя вида "<имя>_audio.mp3"; если уже существует — "<имя>_audio_2.mp3" и т.д. (ничего не затирается)."""
+    candidate = f'{base}_audio{ext}'
+    n = 2
+    while os.path.exists(candidate):
+        candidate = f'{base}_audio_{n}{ext}'
+        n += 1
+    return candidate
+
+
+def extract_audio_local():
+    """Режим 3: извлечение звука из уже скачанных видеофайлов (один или несколько) через ffmpeg."""
+    print('\n===================================================\n    ИЗВЛЕЧЕНИЕ ЗВУКА ИЗ ФАЙЛОВ НА КОМПЬЮТЕРЕ\n===================================================')
+    if not ffmpeg_path:
+        print('\n[ОШИБКА]: ffmpeg не найден (imageio-ffmpeg не установлен). Перезапустите утилиту для автонастройки.')
+        input('Нажмите Enter для выхода...'); sys.exit()
+    raw = input('Перетащите в окно один или несколько файлов (или папку с видео) и нажмите Enter:\n').strip()
+    files = parse_dropped_paths(raw)
+    if not files:
+        print('\n[ОШИБКА]: не найдено ни одного файла.')
+        input('Нажмите Enter для выхода...'); sys.exit()
+
+    print('\nВ каком формате сохранить звук?\n1 - MP3 (универсальный, с пересжатием)\n2 - M4A без потерь качества (звук просто копируется, мгновенно)')
+    fmt = input('Ваш выбор (1 или 2): ').strip()
+    quiet = ['-hide_banner', '-loglevel', 'error', '-stats']
+
+    done, failed = [], []
+    for i, src in enumerate(files, 1):
+        base = os.path.splitext(src)[0]
+        print(f'\n[{i}/{len(files)}] {os.path.basename(src)}')
+        if fmt == '2':
+            out_path = unique_audio_path(base, '.m4a')
+            r = subprocess.run([ffmpeg_path, '-y', '-i', src, '-vn', '-c:a', 'copy'] + quiet + [out_path])
+            if r.returncode != 0:
+                # Исходный звук не AAC (webm/mkv/opus и т.п.) — в M4A копировать нельзя, перекодируем в AAC
+                print('   Звук в другом формате — перекодирую в AAC...')
+                try: os.remove(out_path)
+                except Exception: pass
+                r = subprocess.run([ffmpeg_path, '-y', '-i', src, '-vn', '-c:a', 'aac', '-b:a', '256k'] + quiet + [out_path])
+        else:
+            out_path = unique_audio_path(base, '.mp3')
+            r = subprocess.run([ffmpeg_path, '-y', '-i', src, '-vn', '-c:a', 'libmp3lame', '-q:a', '0'] + quiet + [out_path])
+        if r.returncode == 0 and os.path.isfile(out_path) and os.path.getsize(out_path) > 0:
+            done.append(out_path)
+        else:
+            failed.append(src)
+            try: os.remove(out_path)
+            except Exception: pass
+
+    print('\n' + '='*50 + f'\nГОТОВО: извлечено {len(done)} из {len(files)}. Звук сохранён рядом с исходными файлами.')
+    for p in done: print('  ' + p)
+    if failed:
+        print('\nНе удалось обработать (возможно, в файле нет звуковой дорожки):')
+        for p in failed: print('  ' + p)
+    print('='*50)
+    input('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...')
+    sys.exit()
+
+
+print('===================================================\n    УНИВЕРСАЛЬНЫЙ СКАЧИВАТЕЛЬ МЕДИА (ВЕРСИЯ 7.8)\n===================================================')
+print('Что делаем?\n1 - Скачать видео/аудио по ссылке\n2 - Обрезать уже скачанный файл на компьютере\n3 - Извлечь звук из уже скачанных видеофайлов')
+mode_choice = input('Ваш выбор (1, 2 или 3): ').strip()
+if mode_choice == '2':
+    cut_local_file()
+elif mode_choice == '3':
+    extract_audio_local()
+
+print('\nВставьте ссылку на ролик (YouTube, VK, TikTok, Instagram, RuTube и др.):')
+url_input = input('ССЫЛКА: ').strip()
+if not url_input: sys.exit()
+
+url_lower = url_input.lower()
+is_instagram = "instagram.com" in url_lower
+is_tiktok = "tiktok.com" in url_lower or "vt.tiktok" in url_lower or "vm.tiktok" in url_lower
+
+if is_instagram:
+    print('\n[ВНИМАНИЕ] Обнаружена ссылка на Instagram!')
+    print('Если доступ к Instagram у вас через VPN — убедитесь, что он сейчас включён.')
+    print('Чтобы обойти блокировку роботов, выберите ваш браузер:\n   0 - Не импортировать (скачать как гость)\n   1 - Google Chrome\n   2 - Яндекс.Браузер (Yandex)\n   3 - Opera\n   4 - Microsoft Edge')
+    browser_choice = input('Ваш выбор: ').strip()
+elif is_tiktok:
+    print('\n[ВНИМАНИЕ] Обнаружена ссылка на защищенную соцсеть (TikTok)!\nЧтобы обойти блокировку роботов, выберите ваш браузер:\n   0 - Не импортировать (скачать как гость)\n   1 - Google Chrome\n   2 - Яндекс.Браузер (Yandex)\n   3 - Opera\n   4 - Microsoft Edge')
+    browser_choice = input('Ваш выбор: ').strip()
+else: browser_choice = "0"
+
+print('\nВыберите формат извлечения:\n1 - Скачать ВИДЕО (.mp4)\n2 - Извлечь только чистый ЗВУК (.mp3) для Claude')
+choice = input('Ваш выбор (1 или 2): ').strip()
+
+def get_downloads_folder():
+    """Возвращает РЕАЛЬНЫЙ путь к папке "Загрузки" по данным самой Windows —
+    учитывает случаи, когда папка перенесена (например, через OneDrive
+    "Резервное копирование папок"), а не всегда лежит в
+    C:\\Users\\<Имя>\\Downloads. Если определить не удалось (например,
+    запуск не на Windows) — используется стандартный путь как раньше.
+    """
+    try:
+        import ctypes
+
+        class GUID(ctypes.Structure):
+            _fields_ = [
+                ("Data1", ctypes.c_ulong),
+                ("Data2", ctypes.c_ushort),
+                ("Data3", ctypes.c_ushort),
+                ("Data4", ctypes.c_ubyte * 8),
+            ]
+
+        # FOLDERID_Downloads — постоянный системный идентификатор Windows
+        folderid_downloads = GUID(
+            0x374DE290, 0x123F, 0x4565,
+            (ctypes.c_ubyte * 8)(0x91, 0x64, 0x39, 0xC4, 0x92, 0x5E, 0x46, 0x7B)
+        )
+
+        path_ptr = ctypes.c_wchar_p()
+        result = ctypes.windll.shell32.SHGetKnownFolderPath(
+            ctypes.byref(folderid_downloads), 0, 0, ctypes.byref(path_ptr)
+        )
+        if result == 0 and path_ptr.value and os.path.isdir(path_ptr.value):
+            real_path = path_ptr.value
+            ctypes.windll.ole32.CoTaskMemFree(path_ptr)
+            return real_path
+    except Exception:
+        pass
+    return os.path.join(os.path.expanduser('~'), 'Downloads')
+
+
+downloads_dir = get_downloads_folder()
+output_template = os.path.join(downloads_dir, '%(title)s.%(ext)s')
+
+cmd = [sys.executable, '-m', 'yt_dlp', url_input, '-o', output_template, '--no-mtime', '--remote-components', 'ejs:github', '--impersonate', 'chrome']
+if ffmpeg_path: cmd += ['--ffmpeg-location', ffmpeg_path]
+if is_tiktok: cmd += ['--extractor-args', 'tiktok:api_hostname=api22-normal-c-alisg.tiktokv.com']
+
+# ВЫЧИСЛЯЕМ ПРЯМОЙ ПУТЬ К ПРОФИЛЮ ЯНДЕКСА ДЛЯ ПОДМЕНЫ CHROMIUM
+user_home = os.path.expanduser('~')
+yandex_profile_path = os.path.join(user_home, 'AppData', 'Local', 'Yandex', 'YandexBrowser', 'User Data')
+
+if browser_choice == "1": cmd += ['--cookies-from-browser', 'chrome']
+elif browser_choice == "2": 
+    # Жестко связываем движок Chromium с физической папкой Яндекса на компьютере
+    cmd += ['--cookies-from-browser', f'chromium:{yandex_profile_path}']
+elif browser_choice == "3": cmd += ['--cookies-from-browser', 'opera']
+elif browser_choice == "4": cmd += ['--cookies-from-browser', 'edge']
+
+if choice == "2":
+    print('\n[СИСТЕМА] Настраиваю извлечение аудиопотока в MP3...'); cmd += ['-x', '--audio-format', 'mp3', '--audio-quality', '0']
+else:
+    print('\nВыберите желаемое качество видео:\n1 - Максимальное (4K / 2K / 1080p)\n2 - Оптимальное (Строго 1080p)\n3 - Экономное (720p)\n4 - Ультра-легкое (480p / 360p)')
+    q_choice = input('Ваш выбор (1, 2, 3 или 4): ').strip()
+    if q_choice == "2": fmt_str = "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080][ext=mp4]/bv*[height<=1080]+ba/b"
+    elif q_choice == "3": fmt_str = "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/bv*[height<=720]+ba/b"
+    elif q_choice == "4": fmt_str = "bv*[height<=480][ext=mp4]+ba[ext=m4a]/b[height<=480][ext=mp4]/bv*[height<=480]+ba/b"
+    else: fmt_str = "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv+ba/b"
+    print('\n[СИСТЕМА] Настраиваю скачивание видеопотока...'); cmd += ['-f', fmt_str]
+
+print('\nСкачать ролик целиком или только фрагмент?\n1 - Целиком\n2 - Только фрагмент (укажу время начала и конца)')
+fragment_choice = input('Ваш выбор (1 или 2): ').strip()
+if fragment_choice == '2':
+    print('\nВремя НАЧАЛА фрагмента (напр. 00:01:30, 1:30 или 90 — секунды). Пусто = с начала ролика.')
+    frag_start = input('НАЧАЛО: ').strip() or '0'
+    print('Время ОКОНЧАНИЯ фрагмента (в том же формате). Пусто = до конца ролика.')
+    frag_end = input('ОКОНЧАНИЕ: ').strip() or 'inf'
+    # --download-sections качает с сервиса только нужный кусок (экономит трафик и время),
+    # --force-keyframes-at-cuts нужен, чтобы обрезка была точной, а не по ближайшему опорному кадру
+    sections_args = ['--download-sections', f'*{frag_start}-{frag_end}', '--force-keyframes-at-cuts']
+    # Если сервер не даст вырезать фрагмент напрямую, ролик скачается целиком и будет перекодирован локально
+    downscale_fallback = ask_downscale('\nЕсли придётся резать локально — уменьшить видео до 1080p для ускорения? (y/N): ') if choice != "2" else False
+else:
+    sections_args = []
+    downscale_fallback = False
+
+
+def run_ytdlp(command):
+    """Запускает yt-dlp. Возвращает (успех, путь_к_итоговому_файлу или None).
+    Путь берётся через --print-to-file, при этом обычный вывод прогресса сохраняется."""
+    import tempfile
+    fd, tmp = tempfile.mkstemp(suffix='.txt'); os.close(fd)
+    try:
+        r = subprocess.run(command + ['--print-to-file', 'after_move:filepath', tmp])
+        path = None
+        try:
+            with open(tmp, encoding='utf-8') as f:
+                lines = [l.strip() for l in f if l.strip()]
+            if lines: path = lines[-1]
+        except Exception: pass
+        return r.returncode == 0, path
+    finally:
+        try: os.remove(tmp)
+        except Exception: pass
+
+
+def cut_after_download(full_path, start_txt, end_txt):
+    """Запасной путь: вырезает фрагмент из уже скачанного целиком файла (точно, с пересжатием)."""
+    start_sec = parse_time(start_txt)
+    duration_args = []
+    if end_txt and end_txt != 'inf':
+        end_sec = parse_time(end_txt)
+        if end_sec <= start_sec:
+            raise ValueError('время окончания должно быть позже времени начала')
+        duration_args = ['-t', str(end_sec - start_sec)]
+    base, ext = os.path.splitext(full_path)
+    end_val = (start_sec + float(duration_args[1])) if duration_args else None
+    out_path = unique_cut_path(base, ext, start_sec, end_val)
+    ff = [ffmpeg_path, '-y', '-ss', str(start_sec), '-i', full_path] + duration_args + reencode_args(ext, downscale_fallback) + [out_path]
+    subprocess.run(ff, check=True)
+    return out_path
+
+
+print('Запускаю фоновый поток извлечения... Пожалуйста, подождите...\n')
+try:
+    ok, _ = run_ytdlp(cmd + sections_args)
+    if ok:
+        print('\n' + '='*50 + '\nУСПЕШНО! Файл сохранен в вашу папку "Загрузки".\n' + '='*50)
+    elif sections_args and ffmpeg_path:
+        # Сервер (например, VK) отклонил прямое вырезание фрагмента (HTTP 400) — качаем целиком и режем локально
+        print('\n[СИСТЕМА] Прямая загрузка фрагмента не удалась. Скачиваю ролик целиком и вырежу фрагмент локально...\n')
+        ok, full_path = run_ytdlp(cmd)
+        if not ok or not full_path or not os.path.isfile(full_path):
+            raise RuntimeError('не удалось скачать ролик целиком')
+        print('\n[СИСТЕМА] Вырезаю фрагмент из скачанного файла...\n')
+        out_path = cut_after_download(full_path, frag_start, frag_end)
+        print('\n' + '='*50 + f'\nУСПЕШНО! Фрагмент сохранён здесь:\n{out_path}\n' + '='*50)
+        if input('\nУдалить полный файл (оставить только фрагмент)? (y/N): ').strip().lower() == 'y':
+            try: os.remove(full_path); print('Полный файл удалён.')
+            except Exception as e: print(f'Не удалось удалить: {e}')
+    else:
+        raise RuntimeError('yt-dlp завершился с ошибкой')
+except Exception as e: print(f'\n[ОШИБКА СКАЧИВАНИЯ]: {e}')
+input('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...')
