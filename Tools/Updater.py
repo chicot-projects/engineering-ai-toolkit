@@ -57,7 +57,9 @@ def check():
         return  # нет интернета / GitHub недоступен — молча
     cur = local_version()
     if tag and parse_ver(tag) > (parse_ver(cur) or (0,)):
-        print(f'   >>> Доступна новая версия {tag.lstrip("v")} (у вас {cur}). U - обновить <<<')
+        # Цвет — ANSI-коды (консоль Windows 10/11 их понимает): чёрный текст на жёлтом фоне, чтобы строка не терялась в меню
+        msg = f' >>> Доступна новая версия {tag.lstrip("v")} (у вас {cur}). Нажмите U, чтобы обновить <<< '
+        print(f'\n  \x1b[1;30;103m{msg}\x1b[0m\n')
 
 
 def update():
@@ -117,7 +119,7 @@ def update():
         print(f'   обновлён: {os.path.relpath(dst, ROOT_DIR)}')
     if not os.listdir(backup):
         os.rmdir(backup)
-    print(f'\nГОТОВО: версия {tag.lstrip("v")}, изменено файлов: {changed}.')
+    print(f'\n\x1b[1;30;102m ГОТОВО: версия {tag.lstrip("v")}, изменено файлов: {changed}. \x1b[0m')
     if os.path.isdir(backup):
         print(f'Прежние файлы сохранены в {backup}')
     print('Запустите Launcher.bat заново.')
