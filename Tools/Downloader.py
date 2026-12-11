@@ -221,7 +221,7 @@ def ensure_fresh_ffmpeg():
         return
     print(f'\n[ВНИМАНИЕ] Встроенный ffmpeg устарел (imageio-ffmpeg {imageio_ffmpeg.__version__}). С ним часть видео '
           'с телефона и из Telegram не обрабатывается (ошибка "Invalid color space").')
-    if input('Обновить сейчас? Нужен интернет, ~30 МБ (Y/n): ').strip().lower() in ('', 'y', 'д'):
+    if input('Обновить сейчас? Нужен интернет, ~40 МБ (Y/n): ').strip().lower() in ('', 'y', 'д'):
         r = subprocess.run([sys.executable, '-m', 'pip', 'install', '--upgrade', 'imageio-ffmpeg', '--no-cache-dir'])
         if r.returncode == 0:
             print('\n[СИСТЕМА] ffmpeg обновлён. Запустите этот пункт меню заново.')
@@ -414,7 +414,7 @@ def stabilize_video_local():
         smoothing = {'1': 15, '3': 50}.get(input('Ваш выбор (1, 2 или 3; Enter = 2): ').strip(), 30)
     suffix = {'1': 'stab', '2': 'clean', '3': 'stab_clean'}.get(what, 'stab')
     quiet = ['-hide_banner', '-loglevel', 'error', '-stats']
-    enc = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart']
+    enc = ['-c:v', 'libx264', '-crf', '23', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart']
 
     done, failed = [], []
     for i, src in enumerate(files, 1):
