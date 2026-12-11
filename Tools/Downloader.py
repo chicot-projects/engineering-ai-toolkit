@@ -207,6 +207,30 @@ def extract_audio_local():
     sys.exit()
 
 
+MIN_IMAGEIO_FFMPEG = (0, 8, 0)  # ffmpeg 9.x; на старых сборках видео из Telegram падали с "Invalid color space"
+
+
+def ensure_fresh_ffmpeg():
+    """Старый ffmpeg (imageio-ffmpeg < 0.8) спотыкается на части роликов из Telegram/телефона
+    ("Invalid color space"). Предлагает обновить его прямо сейчас — один раз, ~30 МБ."""
+    try:
+        ver = tuple(int(x) for x in imageio_ffmpeg.__version__.split('.')[:3])
+    except Exception:
+        return
+    if ver >= MIN_IMAGEIO_FFMPEG:
+        return
+    print(f'\n[ВНИМАНИЕ] Встроенный ffmpeg устарел (imageio-ffmpeg {imageio_ffmpeg.__version__}). С ним часть видео '
+          'с телефона и из Telegram не обрабатывается (ошибка "Invalid color space").')
+    if input('Обновить сейчас? Нужен интернет, ~30 МБ (Y/n): ').strip().lower() in ('', 'y', 'д'):
+        r = subprocess.run([sys.executable, '-m', 'pip', 'install', '--upgrade', 'imageio-ffmpeg', '--no-cache-dir'])
+        if r.returncode == 0:
+            print('\n[СИСТЕМА] ffmpeg обновлён. Запустите этот пункт меню заново.')
+        else:
+            print('\n[ОШИБКА] Обновить не удалось — продолжать можно, но часть видео может не обработаться.')
+            return
+        input('Нажмите Enter для выхода...'); sys.exit()
+
+
 VIDEO_EXTS = ('.mp4', '.mkv', '.mov', '.avi', '.webm', '.m4v', '.flv', '.wmv', '.ts', '.mpg', '.mpeg', '.3gp')
 
 
@@ -239,6 +263,38 @@ def resize_filter(w, h, how):
     return f'scale={w}:{h}:force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2,setsar=1'
 
 
+def video_info(path):
+    """Размер кадра так, как видео показывается (с учётом поворота у роликов с телефона), и длительность.
+    Возвращает (ширина, высота, секунды) или None. ffprobe в imageio-ffmpeg нет — разбираем вывод "ffmpeg -i"."""
+    import re
+    try:
+        err = subprocess.run([ffmpeg_path, '-hide_banner', '-i', path], capture_output=True,
+                             text=True, encoding='utf-8', errors='replace').stderr
+    except Exception:
+        return None
+    m = re.search(r'Stream #.*?Video:.*?(\d{2,5})x(\d{2,5})', err)
+    if not m: return None
+    w, h = int(m.group(1)), int(m.group(2))
+    rot = re.search(r'rotat(?:e|ion)\s*(?:of|:)\s*(-?\d+(?:\.\d+)?)', err)
+    if rot and abs(round(float(rot.group(1)))) % 180 == 90:
+        w, h = h, w
+    d = re.search(r'Duration: (\d+):(\d+):(\d+(?:\.\d+)?)', err)
+    secs = int(d.group(1)) * 3600 + int(d.group(2)) * 60 + float(d.group(3)) if d else None
+    return w, h, secs
+
+
+def describe_size(w, h):
+    """"1800x1200 (3:2, горизонтальное)" — пропорция словами, чтобы было от чего плясать."""
+    from math import gcd
+    g = gcd(w, h)
+    a, b = w // g, h // g
+    known = {(16, 9): '16:9', (9, 16): '9:16', (4, 3): '4:3', (3, 4): '3:4', (3, 2): '3:2', (2, 3): '2:3',
+             (1, 1): '1:1', (21, 9): '21:9', (64, 27): '21:9'}
+    ratio = known.get((a, b)) or (f'{a}:{b}' if a <= 50 and b <= 50 else f'{w / h:.2f}:1')
+    orient = 'горизонтальное' if w > h else ('вертикальное' if h > w else 'квадратное')
+    return f'{w}x{h} ({ratio}, {orient})'
+
+
 def unique_resized_path(base, tag):
     """Имя вида "<имя>_1024x768.mp4"; если уже существует — "_2", "_3"... (ничего не затирается)."""
     candidate = f'{base}_{tag}.mp4'
@@ -255,11 +311,22 @@ def resize_video_local():
     if not ffmpeg_path:
         print('\n[ОШИБКА]: ffmpeg не найден (imageio-ffmpeg не установлен). Перезапустите утилиту для автонастройки.')
         input('Нажмите Enter для выхода...'); sys.exit()
+    ensure_fresh_ffmpeg()
     raw = input('Перетащите в окно один или несколько видеофайлов (или папку с видео) и нажмите Enter:\n').strip()
     files = [f for f in parse_dropped_paths(raw) if f.lower().endswith(VIDEO_EXTS)]
     if not files:
         print('\n[ОШИБКА]: не найдено ни одного видеофайла.')
         input('Нажмите Enter для выхода...'); sys.exit()
+
+    print('\nТекущий размер кадра:')
+    for f in files:
+        info = video_info(f)
+        if info:
+            w0, h0, secs = info
+            dur = f', {int(secs // 60)}:{int(secs % 60):02d}' if secs else ''
+            print(f'   {os.path.basename(f)}: {describe_size(w0, h0)}{dur}')
+        else:
+            print(f'   {os.path.basename(f)}: размер определить не удалось')
 
     print('\nНовый размер кадра в пикселях, ширина x высота (напр. 1024x768).\n'
           'Можно одно число — ширину (напр. 1280), тогда высота подберётся по пропорциям.\n'
@@ -329,6 +396,7 @@ def stabilize_video_local():
     if not ffmpeg_path:
         print('\n[ОШИБКА]: ffmpeg не найден (imageio-ffmpeg не установлен). Перезапустите утилиту для автонастройки.')
         input('Нажмите Enter для выхода...'); sys.exit()
+    ensure_fresh_ffmpeg()
     raw = input('Перетащите в окно один или несколько видеофайлов (или папку с видео) и нажмите Enter:\n').strip()
     files = [f for f in parse_dropped_paths(raw) if f.lower().endswith(VIDEO_EXTS)]
     if not files:

@@ -43,7 +43,7 @@ echo   5 - Анонимизатор персональных данных
 echo   6 - Конвертер чертежей AutoCAD (DXF/DWG)
 echo   7 - Медиа: скачать (YouTube/VK/TikTok), обрезать, звук, размер кадра, стабилизация
 echo   8 - Фото-инструменты (HEIC-^>JPG и поиск дубликатов)
-echo   9 - Обновить yt-dlp (если видео перестали скачиваться)
+echo   9 - Обновить yt-dlp и ffmpeg (если видео не скачиваются или не обрабатываются)
 echo   U - Проверить и установить обновление набора
 echo   0 - Выход
 echo ===================================================
@@ -69,8 +69,8 @@ goto menu
 
 :update_ytdlp
 echo.
-echo Обновляю yt-dlp до последней версии...
-"%TOOLS_DIR%ai_env\python.exe" -m pip install --upgrade yt-dlp --no-cache-dir
+echo Обновляю yt-dlp и ffmpeg до последних версий...
+"%TOOLS_DIR%ai_env\python.exe" -m pip install --upgrade yt-dlp imageio-ffmpeg --no-cache-dir
 echo.
 echo Готово.
 exit /b 0
