@@ -207,13 +207,202 @@ def extract_audio_local():
     sys.exit()
 
 
-print('===================================================\n    УНИВЕРСАЛЬНЫЙ СКАЧИВАТЕЛЬ МЕДИА (ВЕРСИЯ 7.8)\n===================================================')
-print('Что делаем?\n1 - Скачать видео/аудио по ссылке\n2 - Обрезать уже скачанный файл на компьютере\n3 - Извлечь звук из уже скачанных видеофайлов')
-mode_choice = input('Ваш выбор (1, 2 или 3): ').strip()
+VIDEO_EXTS = ('.mp4', '.mkv', '.mov', '.avi', '.webm', '.m4v', '.flv', '.wmv', '.ts', '.mpg', '.mpeg', '.3gp')
+
+
+def parse_size(raw):
+    """Разбирает размер кадра: "1024x768", "1024х768" (русская х), "1024*768", "1024 768".
+    Одно число ("1024") — ширина, высота подбирается по пропорциям. Возвращает (W, H), H может быть None."""
+    import re
+    nums = [int(n) for n in re.findall(r'\d+', raw or '')]
+    if not nums or nums[0] < 16: return None
+    w = nums[0]
+    h = nums[1] if len(nums) > 1 and nums[1] >= 16 else None
+    return w, h
+
+
+def even(n):
+    """H.264 требует чётные размеры кадра."""
+    return max(2, int(n) // 2 * 2)
+
+
+def resize_filter(w, h, how):
+    """Фильтр ffmpeg для смены размера кадра.
+    how: 'fit' — вписать без искажений (кадр может выйти меньше заданного по одной стороне),
+         'crop' — ровно W×H, лишнее по краям обрезается, 'pad' — ровно W×H, недостающее — чёрные полосы."""
+    if h is None:  # задана только ширина — высота по пропорциям
+        return f'scale={w}:-2,setsar=1'
+    if how == 'crop':
+        return f'scale={w}:{h}:force_original_aspect_ratio=increase,crop={w}:{h},setsar=1'
+    if how == 'pad':
+        return f'scale={w}:{h}:force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1'
+    return f'scale={w}:{h}:force_original_aspect_ratio=decrease,scale=trunc(iw/2)*2:trunc(ih/2)*2,setsar=1'
+
+
+def unique_resized_path(base, tag):
+    """Имя вида "<имя>_1024x768.mp4"; если уже существует — "_2", "_3"... (ничего не затирается)."""
+    candidate = f'{base}_{tag}.mp4'
+    n = 2
+    while os.path.exists(candidate):
+        candidate = f'{base}_{tag}_{n}.mp4'
+        n += 1
+    return candidate
+
+
+def resize_video_local():
+    """Режим 4: изменение размера кадра (разрешения) уже скачанных видео, один файл или несколько."""
+    print('\n===================================================\n    ИЗМЕНЕНИЕ РАЗМЕРА КАДРА ВИДЕО\n===================================================')
+    if not ffmpeg_path:
+        print('\n[ОШИБКА]: ffmpeg не найден (imageio-ffmpeg не установлен). Перезапустите утилиту для автонастройки.')
+        input('Нажмите Enter для выхода...'); sys.exit()
+    raw = input('Перетащите в окно один или несколько видеофайлов (или папку с видео) и нажмите Enter:\n').strip()
+    files = [f for f in parse_dropped_paths(raw) if f.lower().endswith(VIDEO_EXTS)]
+    if not files:
+        print('\n[ОШИБКА]: не найдено ни одного видеофайла.')
+        input('Нажмите Enter для выхода...'); sys.exit()
+
+    print('\nНовый размер кадра в пикселях, ширина x высота (напр. 1024x768).\n'
+          'Можно одно число — ширину (напр. 1280), тогда высота подберётся по пропорциям.\n'
+          'Готовые варианты: 1 - 1920x1080, 2 - 1280x720, 3 - 1024x768, 4 - 854x480')
+    raw_size = input('РАЗМЕР: ').strip()
+    raw_size = {'1': '1920x1080', '2': '1280x720', '3': '1024x768', '4': '854x480'}.get(raw_size, raw_size)
+    size = parse_size(raw_size)
+    if not size:
+        print('\n[ОШИБКА]: не понял размер. Пример: 1024x768 или 1280.')
+        input('Нажмите Enter для выхода...'); sys.exit()
+    w, h = even(size[0]), (even(size[1]) if size[1] else None)
+
+    how, tag = 'fit', (f'{w}x{h}' if h else f'w{w}')
+    if h:
+        print('\nЕсли пропорции видео и нового размера не совпадают (напр. 1800x1200 -> 1024x768):\n'
+              '1 - Вписать без искажений (кадр может выйти чуть меньше по одной стороне, напр. 1024x683)\n'
+              '2 - Ровно по размеру, лишнее по краям обрезать\n'
+              '3 - Ровно по размеру, добавить чёрные полосы')
+        c = input('Ваш выбор (1, 2 или 3; Enter = 1): ').strip()
+        how = {'2': 'crop', '3': 'pad'}.get(c, 'fit')
+        tag = {'fit': f'max{w}x{h}', 'crop': f'{w}x{h}_crop', 'pad': f'{w}x{h}_pad'}[how]
+
+    vf = resize_filter(w, h, how)
+    quiet = ['-hide_banner', '-loglevel', 'error', '-stats']
+    video_args = ['-vf', vf, '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '20', '-pix_fmt', 'yuv420p', '-movflags', '+faststart']
+
+    done, failed = [], []
+    for i, src in enumerate(files, 1):
+        out_path = unique_resized_path(os.path.splitext(src)[0], tag)
+        print(f'\n[{i}/{len(files)}] {os.path.basename(src)}')
+        # Звук копируем без пересжатия; если его формат не подходит для MP4 — перекодируем в AAC
+        r = subprocess.run([ffmpeg_path, '-y', '-i', src] + video_args + ['-c:a', 'copy'] + quiet + [out_path])
+        if r.returncode != 0:
+            print('   Звук в другом формате — перекодирую в AAC...')
+            r = subprocess.run([ffmpeg_path, '-y', '-i', src] + video_args + ['-c:a', 'aac', '-b:a', '192k'] + quiet + [out_path])
+        if r.returncode == 0 and os.path.isfile(out_path) and os.path.getsize(out_path) > 0:
+            done.append(out_path)
+        else:
+            failed.append(src)
+            try: os.remove(out_path)
+            except Exception: pass
+
+    print('\n' + '='*50 + f'\nГОТОВО: обработано {len(done)} из {len(files)}. Новые файлы лежат рядом с исходными.')
+    for p in done: print('  ' + p)
+    if failed:
+        print('\nНе удалось обработать:')
+        for p in failed: print('  ' + p)
+    print('='*50)
+    input('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...')
+    sys.exit()
+
+
+def unique_suffix_path(base, suffix):
+    """Имя вида "<имя>_stab.mp4"; если уже существует — "_stab_2.mp4" и т.д. (ничего не затирается)."""
+    candidate = f'{base}_{suffix}.mp4'
+    n = 2
+    while os.path.exists(candidate):
+        candidate = f'{base}_{suffix}_{n}.mp4'
+        n += 1
+    return candidate
+
+
+def stabilize_video_local():
+    """Режим 5: стабилизация дрожащего видео (vidstab, 2 прохода) и/или шумодав с резкостью."""
+    import tempfile, shutil
+    print('\n===================================================\n    СТАБИЛИЗАЦИЯ И УЛУЧШЕНИЕ ВИДЕО\n===================================================')
+    if not ffmpeg_path:
+        print('\n[ОШИБКА]: ffmpeg не найден (imageio-ffmpeg не установлен). Перезапустите утилиту для автонастройки.')
+        input('Нажмите Enter для выхода...'); sys.exit()
+    raw = input('Перетащите в окно один или несколько видеофайлов (или папку с видео) и нажмите Enter:\n').strip()
+    files = [f for f in parse_dropped_paths(raw) if f.lower().endswith(VIDEO_EXTS)]
+    if not files:
+        print('\n[ОШИБКА]: не найдено ни одного видеофайла.')
+        input('Нажмите Enter для выхода...'); sys.exit()
+
+    print('\nЧто сделать?\n1 - Стабилизировать (убрать дрожание камеры) + немного резкости\n'
+          '2 - Убрать шум, добавить резкость и чуть контраста (без стабилизации)\n3 - И то, и другое')
+    what = input('Ваш выбор (1, 2 или 3; Enter = 1): ').strip() or '1'
+    stab = what in ('1', '3')
+    clean = what in ('2', '3')
+    smoothing = 30
+    if stab:
+        print('\nСила сглаживания: 1 - слабая (лёгкая тряска), 2 - средняя, 3 - сильная (съёмка на ходу)')
+        smoothing = {'1': 15, '3': 50}.get(input('Ваш выбор (1, 2 или 3; Enter = 2): ').strip(), 30)
+    suffix = {'1': 'stab', '2': 'clean', '3': 'stab_clean'}.get(what, 'stab')
+    quiet = ['-hide_banner', '-loglevel', 'error', '-stats']
+    enc = ['-c:v', 'libx264', '-crf', '18', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart']
+
+    done, failed = [], []
+    for i, src in enumerate(files, 1):
+        out_path = unique_suffix_path(os.path.splitext(src)[0], suffix)
+        print(f'\n[{i}/{len(files)}] {os.path.basename(src)}')
+        # Файл движения vidstab пишем во временную папку и передаём относительным именем:
+        # путь вида C:\... внутри фильтра ffmpeg ломается на двоеточии
+        work = tempfile.mkdtemp(prefix='stab_')
+        try:
+            filters = []
+            if stab:
+                print('   Проход 1 из 2: анализ дрожания...')
+                r = subprocess.run([ffmpeg_path, '-y', '-i', src, '-vf', 'vidstabdetect=shakiness=8:accuracy=15:result=motion.trf',
+                                    '-f', 'null', '-'] + quiet, cwd=work)
+                if r.returncode != 0 or not os.path.isfile(os.path.join(work, 'motion.trf')):
+                    failed.append(src); continue
+                filters.append(f'vidstabtransform=input=motion.trf:smoothing={smoothing}:zoom=2')
+                if not clean: filters.append('unsharp=5:5:0.6')
+                print('   Проход 2 из 2: стабилизация...')
+            if clean:
+                filters.append('hqdn3d=3:3:6:6,unsharp=5:5:0.8,eq=contrast=1.05:saturation=1.1')
+            vf = ','.join(filters)
+            r = subprocess.run([ffmpeg_path, '-y', '-i', src, '-vf', vf] + enc + ['-c:a', 'copy'] + quiet + [out_path], cwd=work)
+            if r.returncode != 0:
+                print('   Звук в другом формате — перекодирую в AAC...')
+                r = subprocess.run([ffmpeg_path, '-y', '-i', src, '-vf', vf] + enc + ['-c:a', 'aac', '-b:a', '192k'] + quiet + [out_path], cwd=work)
+            if r.returncode == 0 and os.path.isfile(out_path) and os.path.getsize(out_path) > 0:
+                done.append(out_path)
+            else:
+                failed.append(src)
+                try: os.remove(out_path)
+                except Exception: pass
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+
+    print('\n' + '='*50 + f'\nГОТОВО: обработано {len(done)} из {len(files)}. Новые файлы лежат рядом с исходными.')
+    for p in done: print('  ' + p)
+    if failed:
+        print('\nНе удалось обработать:')
+        for p in failed: print('  ' + p)
+    print('='*50)
+    input('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...')
+    sys.exit()
+
+
+print('===================================================\n    УНИВЕРСАЛЬНЫЙ СКАЧИВАТЕЛЬ МЕДИА (ВЕРСИЯ 7.9)\n===================================================')
+print('Что делаем?\n1 - Скачать видео/аудио по ссылке\n2 - Обрезать уже скачанный файл на компьютере\n3 - Извлечь звук из уже скачанных видеофайлов\n4 - Изменить размер кадра видео (напр. 1800x1200 -> 1024x768)\n5 - Стабилизировать дрожащее видео / убрать шум')
+mode_choice = input('Ваш выбор (1-5): ').strip()
 if mode_choice == '2':
     cut_local_file()
 elif mode_choice == '3':
     extract_audio_local()
+elif mode_choice == '4':
+    resize_video_local()
+elif mode_choice == '5':
+    stabilize_video_local()
 
 print('\nВставьте ссылку на ролик (YouTube, VK, TikTok, Instagram, RuTube и др.):')
 url_input = input('ССЫЛКА: ').strip()
