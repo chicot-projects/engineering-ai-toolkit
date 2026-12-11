@@ -23,11 +23,18 @@ if errorlevel 1 (
     exit /b 1
 )
 
+rem Тихая проверка обновлений (до 3 с; нет интернета — молча продолжаем)
+set "VER=?"
+if exist "%TOOLS_DIR%VERSION" set /p VER=<"%TOOLS_DIR%VERSION"
+set "UPD_FILE=%TEMP%\eait_update_check.txt"
+"%TOOLS_DIR%ai_env\python.exe" "%TOOLS_DIR%Updater.py" check > "%UPD_FILE%" 2>nul
+
 :menu
 cls
 echo ===================================================
-echo         ПОРТАТИВНАЯ ИНЖЕНЕРНАЯ ЭКОСИСТЕМА
+echo         ПОРТАТИВНАЯ ИНЖЕНЕРНАЯ ЭКОСИСТЕМА  (версия %VER%)
 echo ===================================================
+type "%UPD_FILE%" 2>nul
 echo   1 - Офисный конвертер (Word/Excel/PPTX/PDF -^> Markdown, без MS Office)
 echo   2 - PDF-комбайн с сохранением форматирования (LibreOffice / MS Office)
 echo   3 - Расшифровщик видео/аудио (Whisper)
@@ -37,6 +44,7 @@ echo   6 - Конвертер чертежей AutoCAD (DXF/DWG)
 echo   7 - Медиа: скачать (YouTube/VK/TikTok), обрезать, звук, размер кадра, стабилизация
 echo   8 - Фото-инструменты (HEIC-^>JPG и поиск дубликатов)
 echo   9 - Обновить yt-dlp (если видео перестали скачиваться)
+echo   U - Проверить и установить обновление набора
 echo   0 - Выход
 echo ===================================================
 echo.
@@ -51,6 +59,8 @@ if "%choice%"=="6" "%TOOLS_DIR%ai_env\python.exe" "%TOOLS_DIR%CADtoMD.py"
 if "%choice%"=="7" "%TOOLS_DIR%ai_env\python.exe" "%TOOLS_DIR%Downloader.py"
 if "%choice%"=="8" "%TOOLS_DIR%ai_env\python.exe" "%TOOLS_DIR%PhotoTools.py"
 if "%choice%"=="9" call :update_ytdlp
+rem Обновление заменяет и сам Launcher.bat: блок в скобках читается целиком до запуска, после него сразу выход
+if /i "%choice%"=="U" ( "%TOOLS_DIR%ai_env\python.exe" "%TOOLS_DIR%Updater.py" update & echo. & pause & exit /b 0 )
 if "%choice%"=="0" exit /b 0
 
 echo.
