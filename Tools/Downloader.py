@@ -479,14 +479,25 @@ def save_settings(data):
 
 
 def pick_folder_dialog(initial):
-    """Окно выбора папки Windows; None, если окно не открылось (нет tkinter) или выбор отменён."""
+    """Окно выбора папки Windows. Возвращает путь; '' — выбор отменён; None — окно не открылось.
+    Портативный Python (ai_env) идёт без tkinter, поэтому окно рисует PowerShell (есть в любой Windows)."""
+    ps = ("Add-Type -AssemblyName System.Windows.Forms;"
+          "$d = New-Object System.Windows.Forms.FolderBrowserDialog;"
+          "$d.Description = 'Куда сохранять скачанное'; $d.ShowNewFolderButton = $true;"
+          "$d.SelectedPath = $env:DL_INITIAL;"
+          "$owner = New-Object System.Windows.Forms.Form -Property @{TopMost = $true};"
+          # путь передаётся в base64: вывод PowerShell в другой программе портит кириллицу в именах папок
+          "if ($d.ShowDialog($owner) -eq 'OK') { [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($d.SelectedPath)) }")
+    print('[СИСТЕМА] Открываю окно выбора папки (может появиться за другими окнами)...')
     try:
-        import tkinter
-        from tkinter import filedialog
-        root = tkinter.Tk(); root.withdraw(); root.attributes('-topmost', True)
-        path = filedialog.askdirectory(initialdir=initial, title='Куда сохранять скачанное')
-        root.destroy()
-        return os.path.normpath(path) if path else None
+        import base64
+        # -EncodedCommand (UTF-16LE в base64): кириллица в тексте команды через -Command доходит искажённой
+        encoded = base64.b64encode(ps.encode('utf-16-le')).decode('ascii')
+        r = subprocess.run(['powershell', '-NoProfile', '-STA', '-EncodedCommand', encoded], capture_output=True,
+                           env={**os.environ, 'DL_INITIAL': initial})
+        if r.returncode != 0: return None
+        out = r.stdout.strip()
+        return os.path.normpath(base64.b64decode(out).decode('utf-8')) if out else ''
     except Exception:
         return None
 
@@ -501,6 +512,9 @@ def choose_output_folder(default_dir):
     ans = input('Ваш выбор: ').strip().strip('"').strip("'")
     if not ans: return current
     new = pick_folder_dialog(current) if ans == '1' else ans
+    if new is None:
+        print('[ВНИМАНИЕ] Окно выбора папки не открылось. Вставьте путь к папке (Enter — сохранить туда же):')
+        new = input('Папка: ').strip().strip('"').strip("'")
     if not new:
         print('[СИСТЕМА] Папка не выбрана — сохраняю туда же.'); return current
     try:
@@ -512,7 +526,7 @@ def choose_output_folder(default_dir):
     return new
 
 
-print('===================================================\n    УНИВЕРСАЛЬНЫЙ СКАЧИВАТЕЛЬ МЕДИА (ВЕРСИЯ 8.0)\n===================================================')
+print('===================================================\n    УНИВЕРСАЛЬНЫЙ СКАЧИВАТЕЛЬ МЕДИА (ВЕРСИЯ 8.0.1)\n===================================================')
 print('Что делаем?\n1 - Скачать видео/аудио по ссылке\n2 - Обрезать уже скачанный файл на компьютере\n3 - Извлечь звук из уже скачанных видеофайлов\n4 - Изменить размер кадра видео (напр. 1800x1200 -> 1024x768)\n5 - Стабилизировать дрожащее видео / убрать шум')
 mode_choice = input('Ваш выбор (1-5): ').strip()
 if mode_choice == '2':
