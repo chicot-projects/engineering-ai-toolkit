@@ -460,7 +460,59 @@ def stabilize_video_local():
     sys.exit()
 
 
-print('===================================================\n    УНИВЕРСАЛЬНЫЙ СКАЧИВАТЕЛЬ МЕДИА (ВЕРСИЯ 7.9)\n===================================================')
+SETTINGS_PATH = os.path.join(os.environ.get('APPDATA') or os.path.expanduser('~'), 'EngineeringAIToolkit', 'downloader_settings.json')
+
+
+def load_settings():
+    import json
+    try:
+        with open(SETTINGS_PATH, encoding='utf-8') as f: return json.load(f)
+    except Exception: return {}
+
+
+def save_settings(data):
+    import json
+    try:
+        os.makedirs(os.path.dirname(SETTINGS_PATH), exist_ok=True)
+        with open(SETTINGS_PATH, 'w', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False, indent=1)
+    except Exception as e: print(f'[ВНИМАНИЕ] Не удалось запомнить настройку: {e}')
+
+
+def pick_folder_dialog(initial):
+    """Окно выбора папки Windows; None, если окно не открылось (нет tkinter) или выбор отменён."""
+    try:
+        import tkinter
+        from tkinter import filedialog
+        root = tkinter.Tk(); root.withdraw(); root.attributes('-topmost', True)
+        path = filedialog.askdirectory(initialdir=initial, title='Куда сохранять скачанное')
+        root.destroy()
+        return os.path.normpath(path) if path else None
+    except Exception:
+        return None
+
+
+def choose_output_folder(default_dir):
+    """Папка для готовых файлов. Выбор запоминается — в следующий раз достаточно нажать Enter."""
+    settings = load_settings()
+    current = settings.get('output_dir')
+    if not current or not os.path.isdir(current): current = default_dir
+    print(f'\nКуда сохранить результат?\n   Сейчас: {current}\n'
+          'Enter - сюда | 1 - выбрать папку в окне | или вставьте путь к папке')
+    ans = input('Ваш выбор: ').strip().strip('"').strip("'")
+    if not ans: return current
+    new = pick_folder_dialog(current) if ans == '1' else ans
+    if not new:
+        print('[СИСТЕМА] Папка не выбрана — сохраняю туда же.'); return current
+    try:
+        os.makedirs(new, exist_ok=True)
+    except Exception as e:
+        print(f'[ОШИБКА] Не удалось открыть папку ({e}) — сохраняю туда же.'); return current
+    settings['output_dir'] = new; save_settings(settings)
+    print(f'[СИСТЕМА] Запомнил: {new}')
+    return new
+
+
+print('===================================================\n    УНИВЕРСАЛЬНЫЙ СКАЧИВАТЕЛЬ МЕДИА (ВЕРСИЯ 8.0)\n===================================================')
 print('Что делаем?\n1 - Скачать видео/аудио по ссылке\n2 - Обрезать уже скачанный файл на компьютере\n3 - Извлечь звук из уже скачанных видеофайлов\n4 - Изменить размер кадра видео (напр. 1800x1200 -> 1024x768)\n5 - Стабилизировать дрожащее видео / убрать шум')
 mode_choice = input('Ваш выбор (1-5): ').strip()
 if mode_choice == '2':
@@ -530,10 +582,15 @@ def get_downloads_folder():
     return os.path.join(os.path.expanduser('~'), 'Downloads')
 
 
-downloads_dir = get_downloads_folder()
-output_template = os.path.join(downloads_dir, '%(title)s.%(ext)s')
+import tempfile
+output_dir = choose_output_folder(get_downloads_folder())
+# Куски и недокачанные файлы (.part, отдельные видео/звук до склейки) — в локальную временную папку Windows:
+# она не синхронизируется с OneDrive, в отличие от "Загрузок", и в папку результата попадает только готовый файл
+temp_dir = os.path.join(tempfile.gettempdir(), 'EngineeringAIToolkit_downloader')
+os.makedirs(temp_dir, exist_ok=True)
+path_args = ['-P', f'home:{output_dir}', '-P', f'temp:{temp_dir}']
 
-cmd = [sys.executable, '-m', 'yt_dlp', url_input, '-o', output_template, '--no-mtime', '--remote-components', 'ejs:github', '--impersonate', 'chrome']
+cmd = [sys.executable, '-m', 'yt_dlp', url_input, '-o', '%(title)s.%(ext)s', '--no-mtime', '--remote-components', 'ejs:github', '--impersonate', 'chrome']
 if ffmpeg_path: cmd += ['--ffmpeg-location', ffmpeg_path]
 if is_tiktok: cmd += ['--extractor-args', 'tiktok:api_hostname=api22-normal-c-alisg.tiktokv.com']
 
@@ -553,11 +610,12 @@ if choice == "2":
 else:
     print('\nВыберите желаемое качество видео:\n1 - Максимальное (4K / 2K / 1080p)\n2 - Оптимальное (Строго 1080p)\n3 - Экономное (720p)\n4 - Ультра-легкое (480p / 360p)')
     q_choice = input('Ваш выбор (1, 2, 3 или 4): ').strip()
-    if q_choice == "2": fmt_str = "bv*[height<=1080][ext=mp4]+ba[ext=m4a]/b[height<=1080][ext=mp4]/bv*[height<=1080]+ba/b"
-    elif q_choice == "3": fmt_str = "bv*[height<=720][ext=mp4]+ba[ext=m4a]/b[height<=720][ext=mp4]/bv*[height<=720]+ba/b"
-    elif q_choice == "4": fmt_str = "bv*[height<=480][ext=mp4]+ba[ext=m4a]/b[height<=480][ext=mp4]/bv*[height<=480]+ba/b"
-    else: fmt_str = "bv*[ext=mp4]+ba[ext=m4a]/b[ext=mp4]/bv+ba/b"
-    print('\n[СИСТЕМА] Настраиваю скачивание видеопотока...'); cmd += ['-f', fmt_str]
+    # Сортировка вместо фильтров: "res:480" = самое большое не выше 480p, а если сайт такого не даёт или не
+    # сообщает высоту — ближайшее к 480p. Раньше последний запасной вариант "b" был без ограничения,
+    # и на таких сайтах вместо 480p качалось 1080p.
+    max_height = {"2": 1080, "3": 720, "4": 480}.get(q_choice)
+    sort_str = (f'res:{max_height},' if max_height else '') + 'ext:mp4:m4a'
+    print('\n[СИСТЕМА] Настраиваю скачивание видеопотока...'); cmd += ['-f', 'bv*+ba/b', '-S', sort_str]
 
 print('\nСкачать ролик целиком или только фрагмент?\n1 - Целиком\n2 - Только фрагмент (укажу время начала и конца)')
 fragment_choice = input('Ваш выбор (1 или 2): ').strip()
@@ -604,7 +662,7 @@ def cut_after_download(full_path, start_txt, end_txt):
         if end_sec <= start_sec:
             raise ValueError('время окончания должно быть позже времени начала')
         duration_args = ['-t', str(end_sec - start_sec)]
-    base, ext = os.path.splitext(full_path)
+    base, ext = os.path.splitext(os.path.join(output_dir, os.path.basename(full_path)))
     end_val = (start_sec + float(duration_args[1])) if duration_args else None
     out_path = unique_cut_path(base, ext, start_sec, end_val)
     ff = [ffmpeg_path, '-y', '-ss', str(start_sec), '-i', full_path] + duration_args + reencode_args(ext, downscale_fallback) + [out_path]
@@ -612,22 +670,38 @@ def cut_after_download(full_path, start_txt, end_txt):
     return out_path
 
 
+def report_resolution(path):
+    """Печатает реальное разрешение готового видео — сразу видно, совпало ли с выбранным качеством."""
+    if not path or not ffmpeg_path or not os.path.isfile(path) or choice == "2": return
+    info = video_info(path)
+    if info: print(f'Разрешение файла: {info[0]}x{info[1]}')
+
+
 print('Запускаю фоновый поток извлечения... Пожалуйста, подождите...\n')
 try:
-    ok, _ = run_ytdlp(cmd + sections_args)
+    ok, final_path = run_ytdlp(cmd + path_args + sections_args)
     if ok:
-        print('\n' + '='*50 + '\nУСПЕШНО! Файл сохранен в вашу папку "Загрузки".\n' + '='*50)
+        print('\n' + '='*50 + f'\nУСПЕШНО! Файл сохранён здесь:\n{final_path or output_dir}')
+        report_resolution(final_path)
+        print('='*50)
     elif sections_args and ffmpeg_path:
-        # Сервер (например, VK) отклонил прямое вырезание фрагмента (HTTP 400) — качаем целиком и режем локально
+        # Сервер (например, VK) отклонил прямое вырезание фрагмента (HTTP 400) — качаем целиком и режем локально.
+        # Полный ролик кладём во временную папку: в папку результата попадает только фрагмент.
         print('\n[СИСТЕМА] Прямая загрузка фрагмента не удалась. Скачиваю ролик целиком и вырежу фрагмент локально...\n')
-        ok, full_path = run_ytdlp(cmd)
+        ok, full_path = run_ytdlp(cmd + ['-P', f'home:{temp_dir}', '-P', f'temp:{temp_dir}'])
         if not ok or not full_path or not os.path.isfile(full_path):
             raise RuntimeError('не удалось скачать ролик целиком')
         print('\n[СИСТЕМА] Вырезаю фрагмент из скачанного файла...\n')
         out_path = cut_after_download(full_path, frag_start, frag_end)
-        print('\n' + '='*50 + f'\nУСПЕШНО! Фрагмент сохранён здесь:\n{out_path}\n' + '='*50)
-        if input('\nУдалить полный файл (оставить только фрагмент)? (y/N): ').strip().lower() == 'y':
-            try: os.remove(full_path); print('Полный файл удалён.')
+        print('\n' + '='*50 + f'\nУСПЕШНО! Фрагмент сохранён здесь:\n{out_path}')
+        report_resolution(out_path)
+        print('='*50)
+        if input('\nСохранить и полный ролик рядом с фрагментом? (y/N): ').strip().lower() == 'y':
+            import shutil
+            try: print('Полный ролик: ' + shutil.move(full_path, output_dir))
+            except Exception as e: print(f'Не удалось перенести: {e}')
+        else:
+            try: os.remove(full_path); print('Полный ролик удалён из временной папки.')
             except Exception as e: print(f'Не удалось удалить: {e}')
     else:
         raise RuntimeError('yt-dlp завершился с ошибкой')
