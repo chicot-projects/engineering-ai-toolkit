@@ -526,7 +526,7 @@ def choose_output_folder(default_dir):
     return new
 
 
-print('===================================================\n    УНИВЕРСАЛЬНЫЙ СКАЧИВАТЕЛЬ МЕДИА (ВЕРСИЯ 8.0.1)\n===================================================')
+print('===================================================\n    УНИВЕРСАЛЬНЫЙ СКАЧИВАТЕЛЬ МЕДИА (ВЕРСИЯ 8.0.2)\n===================================================')
 print('Что делаем?\n1 - Скачать видео/аудио по ссылке\n2 - Обрезать уже скачанный файл на компьютере\n3 - Извлечь звук из уже скачанных видеофайлов\n4 - Изменить размер кадра видео (напр. 1800x1200 -> 1024x768)\n5 - Стабилизировать дрожащее видео / убрать шум')
 mode_choice = input('Ваш выбор (1-5): ').strip()
 if mode_choice == '2':
@@ -607,6 +607,28 @@ path_args = ['-P', f'home:{output_dir}', '-P', f'temp:{temp_dir}']
 cmd = [sys.executable, '-m', 'yt_dlp', url_input, '-o', '%(title)s.%(ext)s', '--no-mtime', '--remote-components', 'ejs:github', '--impersonate', 'chrome']
 if ffmpeg_path: cmd += ['--ffmpeg-location', ffmpeg_path]
 if is_tiktok: cmd += ['--extractor-args', 'tiktok:api_hostname=api22-normal-c-alisg.tiktokv.com']
+
+
+def detect_local_proxy():
+    """Локальный SOCKS-прокси VPN-клиента (Happ, v2rayN и т.п. слушают 127.0.0.1:10808).
+    Свежие yt-dlp ищут адрес сайта через Windows, а не через VPN: если служба DNS (svchost)
+    исключена из туннеля, Instagram и др. дают "Could not resolve host". socks5h — адрес ищет прокси.
+    Переменная DOWNLOADER_PROXY: свой адрес прокси или off (не использовать)."""
+    env = os.environ.get('DOWNLOADER_PROXY', '').strip()
+    if env.lower() == 'off': return None
+    if env: return env
+    import socket
+    try:
+        with socket.create_connection(('127.0.0.1', 10808), timeout=0.5):
+            return 'socks5h://127.0.0.1:10808'
+    except OSError:
+        return None
+
+
+proxy_url = detect_local_proxy()
+if proxy_url:
+    cmd += ['--proxy', proxy_url]
+    print(f'[СИСТЕМА] Найден локальный прокси VPN, качаю через него: {proxy_url}')
 
 # ВЫЧИСЛЯЕМ ПРЯМОЙ ПУТЬ К ПРОФИЛЮ ЯНДЕКСА ДЛЯ ПОДМЕНЫ CHROMIUM
 user_home = os.path.expanduser('~')
@@ -718,6 +740,8 @@ try:
             try: os.remove(full_path); print('Полный ролик удалён из временной папки.')
             except Exception as e: print(f'Не удалось удалить: {e}')
     else:
-        raise RuntimeError('yt-dlp завершился с ошибкой')
+        hint = '' if proxy_url else ('\nЕсли выше "Could not resolve host" — сайт заблокирован провайдером: включите VPN '
+                                     'или задайте прокси (переменная DOWNLOADER_PROXY, напр. socks5h://127.0.0.1:10808).')
+        raise RuntimeError('yt-dlp завершился с ошибкой' + hint)
 except Exception as e: print(f'\n[ОШИБКА СКАЧИВАНИЯ]: {e}')
 input('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...')
