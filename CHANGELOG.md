@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.6.3 — 2026-12
+
+- **Downloader 8.0.3:** YouTube давал «HTTP Error 403: Forbidden» — свежим yt-dlp нужен JS-движок (deno), чтобы пройти проверку YouTube. Теперь Downloader сам ставит deno pip-пакетом в `ai_env` (без winget и прав администратора) и передаёт его yt-dlp (`--js-runtimes`).
+
 ## v1.6.2 — 2026-12
 
 - **Downloader 8.0.2:** если на компьютере работает локальный SOCKS-прокси VPN-клиента (Happ, v2rayN — `127.0.0.1:10808`), скачивание идёт через него (`socks5h`: адрес сайта тоже ищется через VPN). Свежие yt-dlp ищут адрес через Windows, и при VPN с раздельной маршрутизацией Instagram падал с «Could not resolve host», хотя в браузере открывался. Свой прокси — переменная `DOWNLOADER_PROXY` (или `off`). При ошибке без прокси — подсказка про VPN.

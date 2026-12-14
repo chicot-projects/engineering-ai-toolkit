@@ -27,6 +27,33 @@ if missing:
         input('Нажмите Enter для выхода...')
         sys.exit()
 
+def ensure_js_runtime():
+    """JS-движок deno для yt-dlp. Без него YouTube не даёт решить свою проверку (n-challenge)
+    и отвечает "HTTP Error 403: Forbidden". deno ставится pip-пакетом в эту же среду —
+    без winget и прав администратора. Возвращает путь к deno.exe или None."""
+    import shutil
+    def find():
+        try:
+            import deno
+            return deno.find_deno_bin()
+        except Exception:
+            return shutil.which('deno')
+    path = find()
+    if path: return path
+    print('[СИСТЕМА] Первый запуск после обновления: ставлю JS-движок deno для YouTube (~40 МБ, один раз)...')
+    try:
+        subprocess.run([sys.executable, '-m', 'pip', 'install', 'deno', '--no-cache-dir', '--quiet',
+                        '--no-warn-script-location'], check=True)
+        importlib.invalidate_caches()
+    except Exception as e:
+        print(f'[ПРЕДУПРЕЖДЕНИЕ] Не удалось поставить deno ({e}). YouTube может отвечать ошибкой 403.')
+        return None
+    return find()
+
+
+import importlib
+deno_path = ensure_js_runtime()
+
 try:
     import imageio_ffmpeg
     ffmpeg_dir = os.path.dirname(imageio_ffmpeg.get_ffmpeg_exe())
@@ -526,7 +553,7 @@ def choose_output_folder(default_dir):
     return new
 
 
-print('===================================================\n    УНИВЕРСАЛЬНЫЙ СКАЧИВАТЕЛЬ МЕДИА (ВЕРСИЯ 8.0.2)\n===================================================')
+print('===================================================\n    УНИВЕРСАЛЬНЫЙ СКАЧИВАТЕЛЬ МЕДИА (ВЕРСИЯ 8.0.3)\n===================================================')
 print('Что делаем?\n1 - Скачать видео/аудио по ссылке\n2 - Обрезать уже скачанный файл на компьютере\n3 - Извлечь звук из уже скачанных видеофайлов\n4 - Изменить размер кадра видео (напр. 1800x1200 -> 1024x768)\n5 - Стабилизировать дрожащее видео / убрать шум')
 mode_choice = input('Ваш выбор (1-5): ').strip()
 if mode_choice == '2':
@@ -606,6 +633,7 @@ path_args = ['-P', f'home:{output_dir}', '-P', f'temp:{temp_dir}']
 
 cmd = [sys.executable, '-m', 'yt_dlp', url_input, '-o', '%(title)s.%(ext)s', '--no-mtime', '--remote-components', 'ejs:github', '--impersonate', 'chrome']
 if ffmpeg_path: cmd += ['--ffmpeg-location', ffmpeg_path]
+if deno_path: cmd += ['--js-runtimes', f'deno:{deno_path}']
 if is_tiktok: cmd += ['--extractor-args', 'tiktok:api_hostname=api22-normal-c-alisg.tiktokv.com']
 
 
