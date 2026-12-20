@@ -5,6 +5,7 @@ import warnings
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i18n import tr
 
 # ЗАВИСИМОСТИ ТОЛЬКО ДЛЯ ВИДЕО/АУДИО (тяжелые библиотеки — Whisper, MoviePy)
 required_libraries = {
@@ -22,14 +23,14 @@ for mod_name, pip_name in required_libraries.items():
 
 if missing_libraries:
     print('===================================================')
-    print('[СИСТЕМА] АВТОМАТИЧЕСКАЯ НАСТРОЙКА PORTABLE-СРЕДЫ')
+    print(tr('[СИСТЕМА] АВТОМАТИЧЕСКАЯ НАСТРОЙКА PORTABLE-СРЕДЫ'))
     print('===================================================')
-    print('Загружаю и настраиваю необходимые компоненты...')
-    print(f'Пакеты к установке: {", ".join(missing_libraries)}')
-    print('Это займет некоторое время (тяжелые ML-библиотеки)...')
+    print(tr('Загружаю и настраиваю необходимые компоненты...'))
+    print(tr('Пакеты к установке: {0}').format(", ".join(missing_libraries)))
+    print(tr('Это займет некоторое время (тяжелые ML-библиотеки)...'))
     print()
 
-    print(f'[ДИАГНОСТИКА] Интерпретатор: {sys.executable}')
+    print(tr('[ДИАГНОСТИКА] Интерпретатор: {0}').format(sys.executable))
 
     # ВАЖНО ДЛЯ РАЗМЕРА ФЛЕШКИ: если ставить openai-whisper напрямую, pip по
     # умолчанию подтянет версию torch с поддержкой видеокарты NVIDIA (CUDA) —
@@ -37,7 +38,7 @@ if missing_libraries:
     # и видеокарта ему вообще не нужна. Ставим сначала CPU-only torch с
     # официального индекса — это сокращает вес примерно до 400-500 МБ.
     if 'openai-whisper' in missing_libraries:
-        print('Ставлю облегчённую CPU-версию PyTorch (без поддержки видеокарты)...')
+        print(tr('Ставлю облегчённую CPU-версию PyTorch (без поддержки видеокарты)...'))
         try:
             subprocess.run(
                 [sys.executable, '-m', 'pip', 'install', 'torch',
@@ -46,8 +47,8 @@ if missing_libraries:
                 check=True
             )
         except Exception as e:
-            print(f'[ПРЕДУПРЕЖДЕНИЕ] Не удалось поставить облегчённый torch отдельно: {e}')
-            print('Продолжаю — openai-whisper поставит torch самостоятельно (может занять больше места).')
+            print(tr('[ПРЕДУПРЕЖДЕНИЕ] Не удалось поставить облегчённый torch отдельно: {0}').format(e))
+            print(tr('Продолжаю — openai-whisper поставит torch самостоятельно (может занять больше места).'))
 
     install_candidates = [
         [sys.executable, '-m', 'pip', 'install'],
@@ -63,18 +64,18 @@ if missing_libraries:
             break
         except Exception as e:
             last_error = e
-            print(f'[ПОПЫТКА НЕ УДАЛАСЬ] {cmd_prefix[0]}: {e}')
+            print(tr('[ПОПЫТКА НЕ УДАЛАСЬ] {0}: {1}').format(cmd_prefix[0], e))
             continue
 
     if installed_ok:
-        print('\n[СИСТЕМА] Все компоненты успешно интегрированы в окружение!')
-        input('Нажмите Enter, чтобы закрыть окно, и запустите утилиту заново.')
+        print(tr('\n[СИСТЕМА] Все компоненты успешно интегрированы в окружение!'))
+        input(tr('Нажмите Enter, чтобы закрыть окно, и запустите утилиту заново.'))
         sys.exit()
     else:
-        print(f'\n[ОШИБКА АВТОУСТАНОВКИ]: {last_error}')
-        print('Не удалось найти рабочий python.exe для установки библиотек.')
-        print('Попробуйте вручную выполнить в командной строке: python -m pip install ' + ' '.join(missing_libraries))
-        input('Нажмите Enter для выхода...')
+        print(tr('\n[ОШИБКА АВТОУСТАНОВКИ]: {0}').format(last_error))
+        print(tr('Не удалось найти рабочий python.exe для установки библиотек.'))
+        print(tr('Попробуйте вручную выполнить в командной строке: python -m pip install ') + ' '.join(missing_libraries))
+        input(tr('Нажмите Enter для выхода...'))
         sys.exit()
 
 import whisper
@@ -221,12 +222,12 @@ def run_ffmpeg(ffmpeg, args, out_path, duration):
                     pct = min(100.0, cur / duration * 100)
                     if int(pct) != last_shown:
                         last_shown = int(pct)
-                        extra = f'  (скорость {speed})' if speed and speed != 'N/A' else ''
-                        print(f'\r   Прогресс: {pct:5.1f}%{extra}   ', end='', flush=True)
+                        extra = tr('  (скорость {0})').format(speed) if speed and speed != 'N/A' else ''
+                        print(tr('\r   Прогресс: {0:5.1f}%{1}   ').format(pct, extra), end='', flush=True)
                 else:
                     if int(cur) != last_shown:
                         last_shown = int(cur)
-                        print(f'\r   Обработано: {int(cur)} сек   ', end='', flush=True)
+                        print(tr('\r   Обработано: {0} сек   ').format(int(cur)), end='', flush=True)
             elif not _PROGRESS_RE.match(line):
                 err_tail.append(line)
                 err_tail = err_tail[-12:]
@@ -270,25 +271,25 @@ def ask_number(prompt, default):
 
 
 AUDIO_FORMATS = {
-    '1': ('MP3 (192 кбит/с)', '.mp3', ['-c:a', 'libmp3lame', '-b:a', '192k']),
-    '2': ('WAV (без сжатия)', '.wav', ['-c:a', 'pcm_s16le']),
-    '3': ('M4A (AAC, 192 кбит/с)', '.m4a', ['-c:a', 'aac', '-b:a', '192k']),
+    '1': (tr('MP3 (192 кбит/с)'), '.mp3', ['-c:a', 'libmp3lame', '-b:a', '192k']),
+    '2': (tr('WAV (без сжатия)'), '.wav', ['-c:a', 'pcm_s16le']),
+    '3': (tr('M4A (AAC, 192 кбит/с)'), '.m4a', ['-c:a', 'aac', '-b:a', '192k']),
     '4': ('OGG (Vorbis)', '.ogg', ['-c:a', 'libvorbis', '-q:a', '5']),
 }
-WHISPER_AUDIO = ('MP3 моно 16 кГц для распознавания', '.mp3',
+WHISPER_AUDIO = (tr('MP3 моно 16 кГц для распознавания'), '.mp3',
                  ['-ac', '1', '-ar', '16000', '-c:a', 'libmp3lame', '-b:a', '64k'])
 
 
 def ask_audio_job(for_video):
-    print('Выберите формат звука:')
+    print(tr('Выберите формат звука:'))
     for k, (label, _, _) in AUDIO_FORMATS.items():
         print(f'{k} - {label}')
-    print('5 - ' + WHISPER_AUDIO[0] + ' (маленький файл)')
-    c = input('Формат (1-5): ').strip()
+    print('5 - ' + WHISPER_AUDIO[0] + tr(' (маленький файл)'))
+    c = input(tr('Формат (1-5): ')).strip()
     if c == '5':
         label, ext, codec = WHISPER_AUDIO
         return {'kind': 'audio', 'label': label, 'ext': ext, 'codec': codec,
-                'suffix': '_для_whisper', 'plain_name': False}
+                'suffix': tr('_для_whisper'), 'plain_name': False}
     if c in AUDIO_FORMATS:
         label, ext, codec = AUDIO_FORMATS[c]
         return {'kind': 'audio', 'label': label, 'ext': ext, 'codec': codec,
@@ -297,44 +298,44 @@ def ask_audio_job(for_video):
 
 
 def ask_video_job():
-    print('[КОНВЕРТЕР ВИДЕО] Выберите пресет:')
-    print('1 - MP4 универсальный (H.264 + AAC) — подходит для любого устройства')
-    print('2 - MP4 высокое качество (файл крупнее, кодирование дольше)')
-    print('3 - Сжать под заданный размер (например, до 25 МБ для почты/мессенджера)')
-    print('4 - Уменьшить разрешение (1080p / 720p / 480p / 360p)')
-    print('5 - Только звук (MP3 / WAV / M4A / OGG)')
-    print('6 - Звук для распознавания (моно 16 кГц, маленький MP3)')
-    print('7 - Сменить контейнер БЕЗ перекодирования (мгновенно, без потери качества)')
-    c = input('Пресет (1-7): ').strip()
+    print(tr('[КОНВЕРТЕР ВИДЕО] Выберите пресет:'))
+    print(tr('1 - MP4 универсальный (H.264 + AAC) — подходит для любого устройства'))
+    print(tr('2 - MP4 высокое качество (файл крупнее, кодирование дольше)'))
+    print(tr('3 - Сжать под заданный размер (например, до 25 МБ для почты/мессенджера)'))
+    print(tr('4 - Уменьшить разрешение (1080p / 720p / 480p / 360p)'))
+    print(tr('5 - Только звук (MP3 / WAV / M4A / OGG)'))
+    print(tr('6 - Звук для распознавания (моно 16 кГц, маленький MP3)'))
+    print(tr('7 - Сменить контейнер БЕЗ перекодирования (мгновенно, без потери качества)'))
+    c = input(tr('Пресет (1-7): ')).strip()
     print()
     if c == '1':
-        return {'kind': 'video', 'label': 'MP4 универсальный', 'crf': 23,
+        return {'kind': 'video', 'label': tr('MP4 универсальный'), 'crf': 23,
                 'suffix': '_converted', 'ext': '.mp4'}
     if c == '2':
-        return {'kind': 'video', 'label': 'MP4 высокое качество', 'crf': 18,
+        return {'kind': 'video', 'label': tr('MP4 высокое качество'), 'crf': 18,
                 'suffix': '_hq', 'ext': '.mp4'}
     if c == '3':
-        mb = ask_number('Целевой размер файла, МБ (Enter = 25): ', 25.0)
-        return {'kind': 'video', 'label': f'сжатие до ~{mb:g} МБ', 'size_mb': mb,
-                'suffix': '_сжато', 'ext': '.mp4'}
+        mb = ask_number(tr('Целевой размер файла, МБ (Enter = 25): '), 25.0)
+        return {'kind': 'video', 'label': tr('сжатие до ~{0:g} МБ').format(mb), 'size_mb': mb,
+                'suffix': tr('_сжато'), 'ext': '.mp4'}
     if c == '4':
         print('1 - 1080p   2 - 720p   3 - 480p   4 - 360p')
-        h = {'1': 1080, '2': 720, '3': 480, '4': 360}.get(input('Разрешение (1-4, Enter = 720p): ').strip(), 720)
-        return {'kind': 'video', 'label': f'уменьшение до {h}p', 'crf': 23, 'height': h,
+        h = {'1': 1080, '2': 720, '3': 480, '4': 360}.get(input(tr('Разрешение (1-4, Enter = 720p): ')).strip(), 720)
+        return {'kind': 'video', 'label': tr('уменьшение до {0}p').format(h), 'crf': 23, 'height': h,
                 'suffix': f'_{h}p', 'ext': '.mp4'}
     if c == '5':
         return ask_audio_job(for_video=True)
     if c == '6':
         label, ext, codec = WHISPER_AUDIO
         return {'kind': 'audio', 'label': label, 'ext': ext, 'codec': codec,
-                'suffix': '_для_whisper', 'plain_name': False}
+                'suffix': tr('_для_whisper'), 'plain_name': False}
     if c == '7':
-        print('1 - MP4   2 - MKV (принимает почти любые кодеки)')
-        cont = input('Контейнер (1-2, Enter = MP4): ').strip()
+        print(tr('1 - MP4   2 - MKV (принимает почти любые кодеки)'))
+        cont = input(tr('Контейнер (1-2, Enter = MP4): ')).strip()
         ext = '.mkv' if cont == '2' else '.mp4'
-        return {'kind': 'remux', 'label': f'смена контейнера на {ext[1:].upper()} (без перекодирования)',
+        return {'kind': 'remux', 'label': tr('смена контейнера на {0} (без перекодирования)').format(ext[1:].upper()),
                 'suffix': '_converted', 'ext': ext}
-    print('[ОШИБКА] Неизвестный пресет.')
+    print(tr('[ОШИБКА] Неизвестный пресет.'))
     return None
 
 
@@ -375,7 +376,7 @@ def convert_one(ffmpeg, file_path, job, is_video):
     if kind == 'audio' and is_video and job.get('plain_name'):
         suffix = ''
     out_path = unique_path(os.path.join(file_dir, pure_name + suffix + job['ext']))
-    print(f'Режим: {job["label"]}')
+    print(tr('Режим: {0}').format(job["label"]))
 
     if kind == 'audio':
         args = ['-i', file_path, '-vn'] + job['codec']
@@ -393,54 +394,53 @@ def convert_one(ffmpeg, file_path, job, is_video):
         kbps = None
         if job.get('size_mb'):
             if not duration:
-                print('[ОШИБКА] Не удалось определить длительность — сжатие под размер невозможно.')
+                print(tr('[ОШИБКА] Не удалось определить длительность — сжатие под размер невозможно.'))
                 return 'fail'
             kbps = int(job['size_mb'] * 8 * 1024 * 0.92 / duration - 128)
             if kbps < 100:
-                print(f'[ПРЕДУПРЕЖДЕНИЕ] Для такого размера видео слишком длинное — '
-                      f'качество будет очень низким (битрейт ограничен до 100 кбит/с).')
+                print(tr('[ПРЕДУПРЕЖДЕНИЕ] Для такого размера видео слишком длинное — качество будет очень низким (битрейт ограничен до 100 кбит/с).'))
                 kbps = 100
         encoder = pick_video_encoder(ffmpeg)
-        print(f'Кодек: {"Intel Quick Sync (быстро)" if encoder == "h264_qsv" else "x264 на процессоре"}')
+        print(tr('Кодек: {0}').format("Intel Quick Sync (быстро)" if encoder == "h264_qsv" else "x264 на процессоре"))
         status, err = run_ffmpeg(ffmpeg, build_video_args(file_path, encoder, job, kbps), out_path, duration)
         if status == 'fail' and encoder == 'h264_qsv':
-            print('Quick Sync не справился с этим файлом — повторяю на процессоре...')
+            print(tr('Quick Sync не справился с этим файлом — повторяю на процессоре...'))
             status, err = run_ffmpeg(ffmpeg, build_video_args(file_path, 'libx264', job, kbps), out_path, duration)
 
     if status == 'ok':
         try:
             before = os.path.getsize(file_path) / 1048576
             after = os.path.getsize(out_path) / 1048576
-            print(f'Успешно! "{os.path.basename(out_path)}": {before:.1f} МБ -> {after:.1f} МБ')
+            print(tr('Успешно! "{0}": {1:.1f} МБ -> {2:.1f} МБ').format(os.path.basename(out_path), before, after))
         except OSError:
-            print(f'Успешно! Сохранено: "{os.path.basename(out_path)}"')
+            print(tr('Успешно! Сохранено: "{0}"').format(os.path.basename(out_path)))
     elif status == 'cancelled':
-        print('Отменено пользователем (Ctrl+C). Недописанный файл удалён.')
+        print(tr('Отменено пользователем (Ctrl+C). Недописанный файл удалён.'))
     else:
-        print('[ОШИБКА КОНВЕРТАЦИИ]')
+        print(tr('[ОШИБКА КОНВЕРТАЦИИ]'))
         if err:
             print(err)
         if kind == 'remux':
-            print('Подсказка: контейнер не принял исходные кодеки — попробуйте MKV или пресет 1.')
+            print(tr('Подсказка: контейнер не принял исходные кодеки — попробуйте MKV или пресет 1.'))
     return status
 # === КОНВЕРТЕР (FFMPEG): КОНЕЦ ======================================
 
 
 print('===================================================')
-print('   РАСШИФРОВЩИК И КОНВЕРТЕР ВИДЕО/АУДИО')
+print(tr('   РАСШИФРОВЩИК И КОНВЕРТЕР ВИДЕО/АУДИО'))
 print('===================================================')
 print()
-print('Перетащите сюда ОДИН медиафайл: MP4, MOV, MKV, AVI, WMV, FLV, 3GP, WEBM,')
+print(tr('Перетащите сюда ОДИН медиафайл: MP4, MOV, MKV, AVI, WMV, FLV, 3GP, WEBM,'))
 print('M4V, MPG, MTS, OGG, MP3, WAV, M4A, FLAC, AAC, WMA, OPUS,')
-print('либо перетащите ПАПКУ — тогда обработаются')
-print('сразу ВСЕ подходящие файлы внутри неё.')
+print(tr('либо перетащите ПАПКУ — тогда обработаются'))
+print(tr('сразу ВСЕ подходящие файлы внутри неё.'))
 print()
 
 try:
-    user_input = input('ВВОД: ').strip()
+    user_input = input(tr('ВВОД: ')).strip()
     if not user_input:
-        print('Вы ничего не ввели!')
-        input('\nНажмите Enter для выхода...')
+        print(tr('Вы ничего не ввели!'))
+        input(tr('\nНажмите Enter для выхода...'))
         sys.exit()
 
     paths = parse_dragged_paths(user_input)
@@ -452,44 +452,44 @@ try:
     files_to_process, _ = scan_files(paths, all_valid_exts)
 
     if not files_to_process:
-        print('Подходящие медиафайлы не найдены!')
-        input('\nНажмите Enter для выхода...')
+        print(tr('Подходящие медиафайлы не найдены!'))
+        input(tr('\nНажмите Enter для выхода...'))
         sys.exit()
 
-    print(f'\nНайдено файлов для обработки: {len(files_to_process)}\n')
+    print(tr('\nНайдено файлов для обработки: {0}\n').format(len(files_to_process)))
 
     video_mode = "1"
     if any(os.path.splitext(f)[1].lower() in video_exts for f in files_to_process):
-        print('[ОПЦИЯ] Обнаружены видеофайлы. Выберите действие:')
-        print('1 - Сделать полную текстовую расшифровку речи (.md), с автонарезкой')
-        print('2 - Извлечь чистый звук в аудиофайл (.mp3)')
-        print('3 - Перекодировать видео в стандартный воспроизводимый формат (.mp4)')
-        print('4 - Обрезать (вырезать фрагмент или отрезать с одной/обеих сторон)')
-        print('5 - КОНВЕРТЕР: форматы, сжатие под размер, разрешение, звук, смена контейнера')
-        video_mode = input('Ваш выбор (1, 2, 3, 4 или 5): ').strip()
+        print(tr('[ОПЦИЯ] Обнаружены видеофайлы. Выберите действие:'))
+        print(tr('1 - Сделать полную текстовую расшифровку речи (.md), с автонарезкой'))
+        print(tr('2 - Извлечь чистый звук в аудиофайл (.mp3)'))
+        print(tr('3 - Перекодировать видео в стандартный воспроизводимый формат (.mp4)'))
+        print(tr('4 - Обрезать (вырезать фрагмент или отрезать с одной/обеих сторон)'))
+        print(tr('5 - КОНВЕРТЕР: форматы, сжатие под размер, разрешение, звук, смена контейнера'))
+        video_mode = input(tr('Ваш выбор (1, 2, 3, 4 или 5): ')).strip()
         print()
 
     audio_mode = "1"
     if any(os.path.splitext(f)[1].lower() in audio_exts for f in files_to_process):
-        print('[ОПЦИЯ] Обнаружены аудиофайлы. Выберите действие:')
-        print('1 - Сделать текстовую расшифровку речи (.md)')
-        print('2 - Обрезать (вырезать фрагмент или отрезать с одной/обеих сторон)')
-        print('3 - КОНВЕРТЕР: MP3 / WAV / M4A / OGG / лёгкий MP3 для распознавания')
-        audio_mode = input('Ваш выбор (1, 2 или 3): ').strip()
+        print(tr('[ОПЦИЯ] Обнаружены аудиофайлы. Выберите действие:'))
+        print(tr('1 - Сделать текстовую расшифровку речи (.md)'))
+        print(tr('2 - Обрезать (вырезать фрагмент или отрезать с одной/обеих сторон)'))
+        print(tr('3 - КОНВЕРТЕР: MP3 / WAV / M4A / OGG / лёгкий MP3 для распознавания'))
+        audio_mode = input(tr('Ваш выбор (1, 2 или 3): ')).strip()
         print()
 
     trim_start, trim_end = None, None
     if video_mode == "4" or audio_mode == "2":
-        print('[ОБРЕЗКА] Укажите время в формате СЕКУНДЫ или ММ:СС или ЧЧ:ММ:СС.')
-        print('Одни и те же значения применятся ко ВСЕМ выбранным файлам.')
-        start_str = input('Начало (Enter = с самого начала файла): ').strip()
-        end_str = input('Конец (Enter = до самого конца файла): ').strip()
+        print(tr('[ОБРЕЗКА] Укажите время в формате СЕКУНДЫ или ММ:СС или ЧЧ:ММ:СС.'))
+        print(tr('Одни и те же значения применятся ко ВСЕМ выбранным файлам.'))
+        start_str = input(tr('Начало (Enter = с самого начала файла): ')).strip()
+        end_str = input(tr('Конец (Enter = до самого конца файла): ')).strip()
         try:
             trim_start = parse_time_to_seconds(start_str)
             trim_end = parse_time_to_seconds(end_str)
         except ValueError as e:
-            print(f'[ОШИБКА] {e}')
-            input('\nНажмите Enter для выхода...')
+            print(tr('[ОШИБКА] {0}').format(e))
+            input(tr('\nНажмите Enter для выхода...'))
             sys.exit()
         print()
 
@@ -500,24 +500,24 @@ try:
     if video_mode == "5" or audio_mode == "3":
         ffmpeg_exe = find_ffmpeg()
         if not ffmpeg_exe:
-            print('[ОШИБКА] Не найден ffmpeg. Положите ffmpeg.exe в Tools\\FFmpegPortable\\bin')
-            print('или проверьте, что в ai_env установлен пакет imageio-ffmpeg.')
-            input('\nНажмите Enter для выхода...')
+            print(tr('[ОШИБКА] Не найден ffmpeg. Положите ffmpeg.exe в Tools\\FFmpegPortable\\bin'))
+            print(tr('или проверьте, что в ai_env установлен пакет imageio-ffmpeg.'))
+            input(tr('\nНажмите Enter для выхода...'))
             sys.exit()
         if video_mode == "5":
             video_job = ask_video_job()
             if not video_job:
-                input('\nНажмите Enter для выхода...')
+                input(tr('\nНажмите Enter для выхода...'))
                 sys.exit()
         if audio_mode == "3":
-            print('[КОНВЕРТЕР АУДИО]')
+            print(tr('[КОНВЕРТЕР АУДИО]'))
             audio_job = ask_audio_job(for_video=False)
             print()
             if not audio_job:
-                print('[ОШИБКА] Неизвестный формат.')
-                input('\nНажмите Enter для выхода...')
+                print(tr('[ОШИБКА] Неизвестный формат.'))
+                input(tr('\nНажмите Enter для выхода...'))
                 sys.exit()
-        print('Остановить конвертацию можно сочетанием Ctrl+C.\n')
+        print(tr('Остановить конвертацию можно сочетанием Ctrl+C.\n'))
 
     whisper_model = None
     need_whisper = any(
@@ -527,9 +527,9 @@ try:
     )
 
     if need_whisper:
-        print('Загрузка нейросети Whisper для аудио... Пожалуйста, подождите...')
+        print(tr('Загрузка нейросети Whisper для аудио... Пожалуйста, подождите...'))
         if WHISPER_MODELS_DIR:
-            print(f'(модель кэшируется на флешке: {WHISPER_MODELS_DIR})')
+            print(tr('(модель кэшируется на флешке: {0})').format(WHISPER_MODELS_DIR))
         whisper_model = whisper.load_model('base', device='cpu', download_root=WHISPER_MODELS_DIR)
 
     def get_video_clip(path):
@@ -578,91 +578,91 @@ try:
         clean_ext = pure_ext.lower()
 
         print('-' * 50)
-        print(f'Обработка: {file_basename}')
+        print(tr('Обработка: {0}').format(file_basename))
         print('-' * 50)
 
         if clean_ext in video_exts:
             if video_mode == "2":
-                print('Извлекаю аудиодорожку в MP3...')
+                print(tr('Извлекаю аудиодорожку в MP3...'))
                 try:
                     video = get_video_clip(file_path)
                     video.audio.write_audiofile(os.path.join(file_dir, pure_name + '.mp3'), logger=None)
                     video.close()
-                    print(f'Успешно! Звук сохранен в: "{pure_name}.mp3"')
+                    print(tr('Успешно! Звук сохранен в: "{0}.mp3"').format(pure_name))
                 except Exception as e:
-                    print(f'Ошибка извлечения звука: {e}')
+                    print(tr('Ошибка извлечения звука: {0}').format(e))
             elif video_mode == "3":
-                print('Перекодирую видео в стандартный MP4 (H.264)...')
+                print(tr('Перекодирую видео в стандартный MP4 (H.264)...'))
                 try:
                     video = get_video_clip(file_path)
                     video.write_videofile(os.path.join(file_dir, pure_name + '_converted.mp4'), codec="libx264", audio_codec="aac", logger=None)
                     video.close()
-                    print('Успешно! Видео перекодировано.')
+                    print(tr('Успешно! Видео перекодировано.'))
                 except Exception as e:
-                    print(f'Ошибка перекодирования видео: {e}')
+                    print(tr('Ошибка перекодирования видео: {0}').format(e))
             elif video_mode == "4":
-                print(f'Обрезаю видео (начало: {trim_start or "0"}, конец: {trim_end or "до конца"})...')
+                print(tr('Обрезаю видео (начало: {0}, конец: {1})...').format(trim_start or "0", trim_end or "до конца"))
                 try:
                     video = get_video_clip(file_path)
                     real_end = trim_end if trim_end is not None else video.duration
                     real_start = trim_start if trim_start is not None else 0
                     clip = video.subclipped(real_start, real_end) if hasattr(video, 'subclipped') else video.subclip(real_start, real_end)
-                    clip.write_videofile(os.path.join(file_dir, pure_name + '_обрезано.mp4'), codec="libx264", audio_codec="aac", logger=None)
+                    clip.write_videofile(os.path.join(file_dir, pure_name + tr('_обрезано.mp4')), codec="libx264", audio_codec="aac", logger=None)
                     video.close()
-                    print(f'Успешно! Обрезанное видео сохранено: "{pure_name}_обрезано.mp4"')
+                    print(tr('Успешно! Обрезанное видео сохранено: "{0}').format(pure_name) + tr('_обрезано.mp4') + '"')
                 except Exception as e:
-                    print(f'Ошибка обрезки видео: {e}')
+                    print(tr('Ошибка обрезки видео: {0}').format(e))
             elif video_mode == "5" and video_job:
                 if convert_one(ffmpeg_exe, file_path, video_job, is_video=True) == 'cancelled':
                     converter_cancelled = True
             elif whisper_model and video_mode == "1":
-                print('Извлекаю временную дорожку и распознаю речь...')
+                print(tr('Извлекаю временную дорожку и распознаю речь...'))
                 temp_audio = os.path.join(file_dir, 'temp_audio.mp3')
                 try:
                     video = get_video_clip(file_path)
                     video.audio.write_audiofile(temp_audio, logger=None)
                     video.close()
                     result = whisper_model.transcribe(temp_audio, language='ru')
-                    split_text_with_overlap(result['text'], file_dir, pure_name + '_расшифровка')
+                    split_text_with_overlap(result['text'], file_dir, pure_name + tr('_расшифровка'))
                 except Exception as e:
-                    print(f'Ошибка: {e}')
+                    print(tr('Ошибка: {0}').format(e))
                 if os.path.exists(temp_audio):
                     os.remove(temp_audio)
 
         elif clean_ext in audio_exts and audio_mode == "2":
-            print(f'Обрезаю аудио (начало: {trim_start or "0"}, конец: {trim_end or "до конца"})...')
+            print(tr('Обрезаю аудио (начало: {0}, конец: {1})...').format(trim_start or "0", trim_end or "до конца"))
             try:
                 audio = get_audio_clip(file_path)
                 real_end = trim_end if trim_end is not None else audio.duration
                 real_start = trim_start if trim_start is not None else 0
                 clip = audio.subclipped(real_start, real_end) if hasattr(audio, 'subclipped') else audio.subclip(real_start, real_end)
-                clip.write_audiofile(os.path.join(file_dir, pure_name + '_обрезано' + clean_ext), logger=None)
+                clip.write_audiofile(os.path.join(file_dir, pure_name + tr('_обрезано') + clean_ext), logger=None)
                 audio.close()
-                print(f'Успешно! Обрезанный файл сохранён: "{pure_name}_обрезано{clean_ext}"')
+                print(tr('Успешно! Обрезанный файл сохранён: "{0}').format(pure_name) + tr('_обрезано') + f'{clean_ext}"')
             except Exception as e:
-                print(f'Ошибка обрезки аудио: {e}')
+                print(tr('Ошибка обрезки аудио: {0}').format(e))
 
         elif clean_ext in audio_exts and audio_mode == "3" and audio_job:
             if convert_one(ffmpeg_exe, file_path, audio_job, is_video=False) == 'cancelled':
                 converter_cancelled = True
 
         elif clean_ext in audio_exts and whisper_model and audio_mode == "1":
-            print('Нейросеть Whisper распознает аудиодорожку...')
+            print(tr('Нейросеть Whisper распознает аудиодорожку...'))
             try:
                 result = whisper_model.transcribe(file_path, language='ru')
-                split_text_with_overlap(result['text'], file_dir, pure_name + '_расшифровка')
+                split_text_with_overlap(result['text'], file_dir, pure_name + tr('_расшифровка'))
             except Exception as e:
-                print(f'Ошибка: {e}')
+                print(tr('Ошибка: {0}').format(e))
         print()
 
     print('===================================================')
     if converter_cancelled:
-        print('Обработка остановлена пользователем.')
+        print(tr('Обработка остановлена пользователем.'))
     else:
-        print('ОТЛИЧНО! Все доступные файлы успешно обработаны.')
+        print(tr('ОТЛИЧНО! Все доступные файлы успешно обработаны.'))
     print('===================================================')
 
 except Exception as main_error:
-    print('\n[КРИТИЧЕСКАЯ ОШИБКА]:', main_error)
+    print(tr('\n[КРИТИЧЕСКАЯ ОШИБКА]:'), main_error)
 
-input('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...')
+input(tr('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...'))

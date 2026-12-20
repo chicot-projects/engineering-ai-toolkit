@@ -3,23 +3,24 @@ import sys
 import re
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i18n import tr
 from core_paths import parse_dragged_paths, scan_files
 
 print('===================================================')
-print('    ОЧИСТИТЕЛЬ ПЕРСОНАЛЬНЫХ ДАННЫХ ДЛЯ CLAUDE')
+print(tr('    ОЧИСТИТЕЛЬ ПЕРСОНАЛЬНЫХ ДАННЫХ ДЛЯ CLAUDE'))
 print('===================================================')
 print()
-print('Перетащите сюда ОДИН файл (.md / .txt), либо перетащите ПАПКУ —')
-print('тогда обработаются сразу ВСЕ подходящие файлы внутри неё.')
-print('(Для нескольких отдельных файлов надёжнее сложить их в одну папку')
-print('и перетащить эту папку целиком.)')
+print(tr('Перетащите сюда ОДИН файл (.md / .txt), либо перетащите ПАПКУ —'))
+print(tr('тогда обработаются сразу ВСЕ подходящие файлы внутри неё.'))
+print(tr('(Для нескольких отдельных файлов надёжнее сложить их в одну папку'))
+print(tr('и перетащить эту папку целиком.)'))
 print()
 
 try:
-    user_input = input('ВВОД: ').strip()
+    user_input = input(tr('ВВОД: ')).strip()
     if not user_input:
-        print('Вы ничего не ввели!')
-        input('\nНажмите Enter для выхода...')
+        print(tr('Вы ничего не ввели!'))
+        input(tr('\nНажмите Enter для выхода...'))
         sys.exit()
 
     paths = parse_dragged_paths(user_input)
@@ -27,11 +28,11 @@ try:
     files_to_process, _ = scan_files(paths, valid_extensions)
 
     if not files_to_process:
-        print('Подходящие текстовые файлы (.md или .txt) не найдены!')
-        input('\nНажмите Enter для выхода...')
+        print(tr('Подходящие текстовые файлы (.md или .txt) не найдены!'))
+        input(tr('\nНажмите Enter для выхода...'))
         sys.exit()
 
-    print(f'\nНайдено файлов для деперсонализации: {len(files_to_process)}\n')
+    print(tr('\nНайдено файлов для деперсонализации: {0}\n').format(len(files_to_process)))
 
     # УЛЬТРА-НАДЕЖНЫЕ ШАБЛОНЫ ЦИФРОВЫХ ДАННЫХ
     # № теперь ОБЯЗАТЕЛЕН (иначе regex ловил любые 10 цифр подряд, включая чужой ИНН),
@@ -65,7 +66,7 @@ try:
         base_name, ext = os.path.splitext(file_basename)
         
         print('-'*50)
-        print(f'Очистка файла: {file_basename}')
+        print(tr('Очистка файла: {0}').format(file_basename))
         print('-'*50)
         
         final_anonymized_file = os.path.join(file_dir, base_name + '_safe' + ext)
@@ -74,11 +75,11 @@ try:
             text = f.read()
 
         # Заменяем паспорта, коды, телефоны, email и ИНН
-        text = regex_passport_series_num.sub('[ПАСПОРТ]', text)
-        text = regex_passport_code.sub('[КОД_ПОДРАЗДЕЛЕНИЯ]', text)
-        text = regex_phone.sub('[ТЕЛЕФОН]', text)
+        text = regex_passport_series_num.sub(tr('[ПАСПОРТ]'), text)
+        text = regex_passport_code.sub(tr('[КОД_ПОДРАЗДЕЛЕНИЯ]'), text)
+        text = regex_phone.sub(tr('[ТЕЛЕФОН]'), text)
         text = regex_email.sub('[EMAIL]', text)
-        text = regex_inn.sub('[СИСТЕМНЫЙ_ИДЕНТИФИКАТОР/ИНН]', text)
+        text = regex_inn.sub(tr('[СИСТЕМНЫЙ_ИДЕНТИФИКАТОР/ИНН]'), text)
 
         # Динамическая замена ФИО
         found_fios = regex_fio.findall(text)
@@ -91,7 +92,7 @@ try:
                 continue
                 
             if fio not in fio_dict:
-                fio_dict[fio] = f'[ФИО_{fio_counter}]'
+                fio_dict[fio] = tr('[ФИО_{0}]').format(fio_counter)
                 fio_counter += 1
 
         for real_fio, anonymized_fio in sorted(fio_dict.items(), key=lambda x: len(x[0]), reverse=True):
@@ -100,14 +101,14 @@ try:
         with open(final_anonymized_file, 'w', encoding='utf-8-sig') as f:
             f.write(text)
 
-        print(f'Успешно! Полностью безопасный файл создан: "{base_name}_safe{ext}"')
+        print(tr('Успешно! Полностью безопасный файл создан: "{0}_safe{1}"').format(base_name, ext))
         print()
 
     print('===================================================')
-    print('ОТЛИЧНО! Все персональные данные успешно стерты.')
+    print(tr('ОТЛИЧНО! Все персональные данные успешно стерты.'))
     print('===================================================')
 
 except Exception as e:
-    print('\n[КРИТИЧЕСКАЯ ОШИБКА]:', e)
+    print(tr('\n[КРИТИЧЕСКАЯ ОШИБКА]:'), e)
 
-input('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...')
+input(tr('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...'))

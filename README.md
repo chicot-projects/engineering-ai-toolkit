@@ -39,6 +39,10 @@
 
 Для OCR сканов нужен Tesseract, для PDF с форматированием — LibreOffice или MS Office. Если их нет, утилита скажет об этом.
 
+## Язык интерфейса
+
+Русский, English, Deutsch, Español, Italiano, Français, 简体中文 — язык берётся из настроек Windows, сменить можно пунктом **L** в меню. Переводы машинные: исправления приветствуются.
+
 ## Ограничения
 
 - **Anonymizer ищет по шаблонам** (регулярные выражения). Гарантии полной обезличенности он не даёт: перед отправкой конфиденциальных документов результат нужно просмотреть глазами.
@@ -63,6 +67,8 @@ A portable Windows toolkit (runs from a USB stick, no installation or admin righ
 - **ContextMerger**: packs standards and specs into dense volumes that fit Claude Projects limits
 - **MediaTranscriber**: local speech-to-text (Whisper)
 - Plus PDF conversion, a media downloader and photo tools
+
+Interface languages: Russian, English, German, Spanish, Italian, French, Simplified Chinese. The language follows Windows; change it with menu item **L**. Translations are machine-made, corrections are welcome.
 
 Designed by a bridge engineer for his own daily work. The code was written by AI agents (Claude) to my specification; I tested it on real project documents and brought it into everyday use.
 

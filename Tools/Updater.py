@@ -9,6 +9,8 @@
 
 Версия = git-тег вида v1.2 в репозитории; промежуточные коммиты без тега к пользователям не попадают.
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+from i18n import tr
 import io, json, os, re, shutil, sys, urllib.request, zipfile
 from datetime import datetime
 
@@ -58,32 +60,32 @@ def check():
     cur = local_version()
     if tag and parse_ver(tag) > (parse_ver(cur) or (0,)):
         # Цвет — ANSI-коды (консоль Windows 10/11 их понимает): чёрный текст на жёлтом фоне, чтобы строка не терялась в меню
-        msg = f' >>> Доступна новая версия {tag.lstrip("v")} (у вас {cur}). Нажмите U, чтобы обновить <<< '
+        msg = tr(' >>> Доступна новая версия {0} (у вас {1}). Нажмите U, чтобы обновить <<< ').format(tag.lstrip("v"), cur)
         print(f'\n  \x1b[1;30;103m{msg}\x1b[0m\n')
 
 
 def update():
-    print('===================================================\n    ОБНОВЛЕНИЕ НАБОРА\n===================================================')
+    print(tr('===================================================\n    ОБНОВЛЕНИЕ НАБОРА\n==================================================='))
     if os.path.isdir(os.path.join(ROOT_DIR, '.git')):
-        print('[СТОП] Это рабочая копия git (папка разработки). Обновляйте её через git pull.')
+        print(tr('[СТОП] Это рабочая копия git (папка разработки). Обновляйте её через git pull.'))
         return
     try:
         tag = latest_tag(timeout=15)
     except Exception as e:
-        print(f'[ОШИБКА] Не удалось связаться с GitHub: {e}')
+        print(tr('[ОШИБКА] Не удалось связаться с GitHub: {0}').format(e))
         return
     cur = local_version()
     if not tag or parse_ver(tag) <= (parse_ver(cur) or (0,)):
-        print(f'У вас последняя версия ({cur}). Обновлять нечего.')
+        print(tr('У вас последняя версия ({0}). Обновлять нечего.').format(cur))
         return
-    print(f'Установлена версия {cur}, доступна {tag.lstrip("v")}. Скачиваю...')
+    print(tr('Установлена версия {0}, доступна {1}. Скачиваю...').format(cur, tag.lstrip("v")))
     try:
         req = urllib.request.Request(ZIP_URL.format(tag=tag), headers={'User-Agent': HEADERS['User-Agent']})
         with urllib.request.urlopen(req, timeout=60) as r:
             data = r.read()
         zf = zipfile.ZipFile(io.BytesIO(data))
     except Exception as e:
-        print(f'[ОШИБКА] Не удалось скачать обновление: {e}')
+        print(tr('[ОШИБКА] Не удалось скачать обновление: {0}').format(e))
         return
 
     # В архиве всё лежит в папке "<репо>-<версия>/": берём только Launcher.bat и файлы верхнего уровня Tools/
@@ -100,7 +102,7 @@ def update():
             if fname == 'VERSION' or fname.lower().endswith(UPDATABLE_EXTS):
                 plan.append((name, os.path.join(TOOLS_DIR, fname)))
     if not any(dst.endswith('VERSION') for _, dst in plan):
-        print('[ОШИБКА] Архив обновления неполный (нет файла VERSION). Ничего не менял.')
+        print(tr('[ОШИБКА] Архив обновления неполный (нет файла VERSION). Ничего не менял.'))
         return
 
     backup = os.path.join(TOOLS_DIR, '_backup_' + datetime.now().strftime('%Y%m%d_%H%M'))
@@ -116,13 +118,13 @@ def update():
         with open(dst, 'wb') as f:
             f.write(new)
         changed += 1
-        print(f'   обновлён: {os.path.relpath(dst, ROOT_DIR)}')
+        print(tr('   обновлён: {0}').format(os.path.relpath(dst, ROOT_DIR)))
     if not os.listdir(backup):
         os.rmdir(backup)
-    print(f'\n\x1b[1;30;102m ГОТОВО: версия {tag.lstrip("v")}, изменено файлов: {changed}. \x1b[0m')
+    print(tr('\n\x1b[1;30;102m ГОТОВО: версия {0}, изменено файлов: {1}. \x1b[0m').format(tag.lstrip("v"), changed))
     if os.path.isdir(backup):
-        print(f'Прежние файлы сохранены в {backup}')
-    print('Запустите Launcher.bat заново.')
+        print(tr('Прежние файлы сохранены в {0}').format(backup))
+    print(tr('Запустите Launcher.bat заново.'))
 
 
 if __name__ == '__main__':

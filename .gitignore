@@ -8,3 +8,5 @@ __pycache__/
 *.md.tmp
 test_docs/
 output/
+# interface language chosen in the menu (item L)
+Tools/lang.txt

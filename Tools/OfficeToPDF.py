@@ -1,6 +1,7 @@
 import os, sys, warnings, io, subprocess, shutil
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i18n import tr
 from core_paths import parse_dragged_paths, scan_files
 
 # ЗАВИСИМОСТИ (comtypes не проверяем тут — он опциональный запасной вариант
@@ -21,13 +22,13 @@ for mod_name, pip_name in required_libraries.items():
 
 if missing_libraries:
     print('===================================================')
-    print('[СИСТЕМА] АВТОМАТИЧЕСКАЯ НАСТРОЙКА PORTABLE-СРЕДЫ')
+    print(tr('[СИСТЕМА] АВТОМАТИЧЕСКАЯ НАСТРОЙКА PORTABLE-СРЕДЫ'))
     print('===================================================')
-    print('Загружаю и настраиваю необходимые компоненты...')
-    print(f'Пакеты к установке: {", ".join(missing_libraries)}')
+    print(tr('Загружаю и настраиваю необходимые компоненты...'))
+    print(tr('Пакеты к установке: {0}').format(", ".join(missing_libraries)))
     print()
 
-    print(f'[ДИАГНОСТИКА] Интерпретатор: {sys.executable}')
+    print(tr('[ДИАГНОСТИКА] Интерпретатор: {0}').format(sys.executable))
     install_candidates = [
         [sys.executable, '-m', 'pip', 'install'],
         ['python', '-m', 'pip', 'install'],
@@ -42,17 +43,17 @@ if missing_libraries:
             break
         except Exception as e:
             last_error = e
-            print(f'[ПОПЫТКА НЕ УДАЛАСЬ] {cmd_prefix[0]}: {e}')
+            print(tr('[ПОПЫТКА НЕ УДАЛАСЬ] {0}: {1}').format(cmd_prefix[0], e))
             continue
 
     if installed_ok:
-        print('\n[СИСТЕМА] Все компоненты успешно интегрированы в окружение!')
-        input('Нажмите Enter, чтобы закрыть окно, и запустите утилиту заново.')
+        print(tr('\n[СИСТЕМА] Все компоненты успешно интегрированы в окружение!'))
+        input(tr('Нажмите Enter, чтобы закрыть окно, и запустите утилиту заново.'))
         sys.exit()
     else:
-        print(f'\n[ОШИБКА АВТОУСТАНОВКИ]: {last_error}')
-        print('Попробуйте вручную: python -m pip install ' + ' '.join(missing_libraries))
-        input('Нажмите Enter для выхода...')
+        print(tr('\n[ОШИБКА АВТОУСТАНОВКИ]: {0}').format(last_error))
+        print(tr('Попробуйте вручную: python -m pip install ') + ' '.join(missing_libraries))
+        input(tr('Нажмите Enter для выхода...'))
         sys.exit()
 
 from pypdf import PdfReader, PdfWriter
@@ -104,18 +105,18 @@ def find_ms_office():
 LIBREOFFICE_PATH = find_libreoffice()
 HAS_MS_OFFICE = find_ms_office()
 
-print('===================================================\n    УНИВЕРСАЛЬНЫЙ PDF-КОМБАЙН (ВЕРСИЯ 4.0 — LIBREOFFICE)\n===================================================')
+print(tr('===================================================\n    УНИВЕРСАЛЬНЫЙ PDF-КОМБАЙН (ВЕРСИЯ 4.0 — LIBREOFFICE)\n==================================================='))
 if LIBREOFFICE_PATH:
-    print(f'[ДВИЖОК] Найден LibreOffice: {LIBREOFFICE_PATH}')
+    print(tr('[ДВИЖОК] Найден LibreOffice: {0}').format(LIBREOFFICE_PATH))
 elif HAS_MS_OFFICE:
-    print('[ДВИЖОК] LibreOffice не найден, буду использовать Microsoft Office (COM)')
+    print(tr('[ДВИЖОК] LibreOffice не найден, буду использовать Microsoft Office (COM)'))
 else:
-    print('[ВНИМАНИЕ] Не найден ни LibreOffice, ни Microsoft Office!')
-    print('Конвертация Word/Excel/PowerPoint работать не будет — только PDF и картинки.')
-    print('Как это исправить: скачайте LibreOffice Portable с portableapps.com')
+    print(tr('[ВНИМАНИЕ] Не найден ни LibreOffice, ни Microsoft Office!'))
+    print(tr('Конвертация Word/Excel/PowerPoint работать не будет — только PDF и картинки.'))
+    print(tr('Как это исправить: скачайте LibreOffice Portable с portableapps.com'))
     print(rf'и распакуйте в папку "{SCRIPT_DIR}\LibreOfficePortable"')
     print(rf'(или в корень флешки: "{os.path.dirname(SCRIPT_DIR)}\LibreOfficePortable")')
-print('\nПеретащите сюда ОДИН файл ЛЮБОГО формата\n(PDF, Word, Excel, PPTX, TXT, JPG, PNG, HEIC, WEBP),\nлибо ПАПКУ — тогда обработаются сразу ВСЕ подходящие файлы внутри неё.\n')
+print(tr('\nПеретащите сюда ОДИН файл ЛЮБОГО формата\n(PDF, Word, Excel, PPTX, TXT, JPG, PNG, HEIC, WEBP),\nлибо ПАПКУ — тогда обработаются сразу ВСЕ подходящие файлы внутри неё.\n'))
 
 
 def convert_via_libreoffice(src_path, out_dir):
@@ -169,31 +170,31 @@ def convert_to_pdf(src_path):
                     if result != pdf_path:
                         os.replace(result, pdf_path)
                     return pdf_path
-                print(f'LibreOffice не смог сконвертировать {os.path.basename(src_path)}, пробую MS Office...')
+                print(tr('LibreOffice не смог сконвертировать {0}, пробую MS Office...').format(os.path.basename(src_path)))
 
             # Приоритет 2: MS Office COM, если LibreOffice не нашёлся или не справился
             if HAS_MS_OFFICE:
                 return convert_via_ms_office(src_path, pdf_path)
 
-            print(f'Не удалось сконвертировать {os.path.basename(src_path)}: не найден ни LibreOffice, ни MS Office.')
+            print(tr('Не удалось сконвертировать {0}: не найден ни LibreOffice, ни MS Office.').format(os.path.basename(src_path)))
             return None
 
     except Exception as e:
-        print(f'Ошибка конвертации {os.path.basename(src_path)}: {e}')
+        print(tr('Ошибка конвертации {0}: {1}').format(os.path.basename(src_path), e))
         return None
 
 try:
-    user_input = input('ВВОД: ').strip()
+    user_input = input(tr('ВВОД: ')).strip()
     if not user_input: sys.exit()
 
     paths = parse_dragged_paths(user_input)
     valid_extensions = ('.pdf', '.docx', '.doc', '.xlsx', '.xls', '.pptx', '.ppt', '.txt', '.jpg', '.jpeg', '.png', '.heic', '.heif', '.webp')
     files_to_process, target_dir = scan_files(paths, valid_extensions)
 
-    if not files_to_process: print('Файлы не найдены!'); sys.exit()
+    if not files_to_process: print(tr('Файлы не найдены!')); sys.exit()
     files_to_process.sort()
 
-    print(f'\nНайдено файлов: {len(files_to_process)}\nШаг 1: Конвертация файлов в PDF...')
+    print(tr('\nНайдено файлов: {0}\nШаг 1: Конвертация файлов в PDF...').format(len(files_to_process)))
     pdf_files, temp_files = [], []
     for f_path in files_to_process:
         res_pdf = convert_to_pdf(f_path)
@@ -201,8 +202,8 @@ try:
             pdf_files.append(res_pdf)
             if res_pdf != f_path: temp_files.append(res_pdf)
 
-    print('\nШаг 2: Настройка сборки итогового документа...\n1 - Настройка каждого файла по отдельности\n2 - Объединить все файлы в один единый PDF')
-    main_choice = input('Ваш выбор (1 или 2): ').strip()
+    print(tr('\nШаг 2: Настройка сборки итогового документа...\n1 - Настройка каждого файла по отдельности\n2 - Объединить все файлы в один единый PDF'))
+    main_choice = input(tr('Ваш выбор (1 или 2): ')).strip()
 
     def parse_skip_input(skip_str):
         pages = set()
@@ -215,27 +216,27 @@ try:
         return pages
 
     if main_choice == "2":
-        output_pdf = os.path.join(target_dir, '_ОБЪЕДИНЕННЫЙ_ДОКУМЕНТ.pdf'); writer = PdfWriter()
+        output_pdf = os.path.join(target_dir, tr('_ОБЪЕДИНЕННЫЙ_ДОКУМЕНТ.pdf')); writer = PdfWriter()
         for pdf_path in pdf_files:
             b_name = os.path.basename(pdf_path).replace('_temp.pdf', '.pdf')
-            print(f'\n--- Файл: {b_name} ---')
+            print(tr('\n--- Файл: {0} ---').format(b_name))
             try:
                 reader = PdfReader(pdf_path); total_pages = len(reader.pages)
-                print(f'Страниц: {total_pages}\nИсключить страницы? (Например: 2, 5 или 10-12). Или нажмите ENTER:')
-                pages_to_skip = parse_skip_input(input('Исключить страницы: ').strip())
+                print(tr('Страниц: {0}\nИсключить страницы? (Например: 2, 5 или 10-12). Или нажмите ENTER:').format(total_pages))
+                pages_to_skip = parse_skip_input(input(tr('Исключить страницы: ')).strip())
                 for idx in range(total_pages):
                     if (idx + 1) in pages_to_skip: continue
                     writer.add_page(reader.pages[idx])
-            except Exception as e: print(f'Ошибка: {e}')
+            except Exception as e: print(tr('Ошибка: {0}').format(e))
         with open(output_pdf, 'wb') as f_out: writer.write(f_out)
-        print(f'\nУСПЕШНО! Создан файл: "_ОБЪЕДИНЕННЫЙ_ДОКУМЕНТ.pdf"')
+        print(tr('\nУСПЕШНО! Создан файл: "{0}"').format(os.path.basename(output_pdf)))
     else:
         for pdf_path in pdf_files:
             is_temp = pdf_path in temp_files
             b_name = os.path.basename(pdf_path).replace('_temp.pdf', '.pdf') if is_temp else os.path.basename(pdf_path)
             clean_name, _ = os.path.splitext(b_name)
-            print(f'\n--- Файл: {b_name} ---\n1 - Стандартный PDF\n2 - Сжать структуру\n3 - Исключить часть страниц\n4 - Нарезать на отдельные листы')
-            ind_choice = input('Ваш выбор (1, 2, 3 или 4): ').strip()
+            print(tr('\n--- Файл: {0} ---\n1 - Стандартный PDF\n2 - Сжать структуру\n3 - Исключить часть страниц\n4 - Нарезать на отдельные листы').format(b_name))
+            ind_choice = input(tr('Ваш выбор (1, 2, 3 или 4): ')).strip()
             try:
                 reader = PdfReader(pdf_path); total_pages = len(reader.pages)
                 if ind_choice == "1" and is_temp:
@@ -245,22 +246,22 @@ try:
                 elif ind_choice == "2":
                     writer = PdfWriter()
                     for page in reader.pages: writer.add_page(page).compress_content_streams()
-                    with open(os.path.join(target_dir, clean_name + '_сжатый.pdf'), 'wb') as f: writer.write(f)
+                    with open(os.path.join(target_dir, clean_name + tr('_сжатый.pdf')), 'wb') as f: writer.write(f)
                 elif ind_choice == "3":
-                    print(f'Всего страниц: {total_pages}'); pages_to_skip = parse_skip_input(input('Исключить страницы (через запятую или дефис): ').strip())
+                    print(tr('Всего страниц: {0}').format(total_pages)); pages_to_skip = parse_skip_input(input(tr('Исключить страницы (через запятую или дефис): ')).strip())
                     writer = PdfWriter()
                     for idx in range(total_pages):
                         if (idx + 1) in pages_to_skip: continue
                         writer.add_page(reader.pages[idx])
-                    with open(os.path.join(target_dir, clean_name + '_обрезанный.pdf'), 'wb') as f: writer.write(f)
+                    with open(os.path.join(target_dir, clean_name + tr('_обрезанный.pdf')), 'wb') as f: writer.write(f)
                 elif ind_choice == "4":
                     for idx in range(total_pages):
                         writer = PdfWriter(); writer.add_page(reader.pages[idx])
-                        with open(os.path.join(target_dir, f'{clean_name}_стр_{idx+1}.pdf'), 'wb') as f: writer.write(f)
-            except Exception as e: print(f'Ошибка: {e}')
-        print('\nУСПЕШНО! Все настройки применены.')
+                        with open(os.path.join(target_dir, tr('{0}_стр_{1}.pdf').format(clean_name, idx+1)), 'wb') as f: writer.write(f)
+            except Exception as e: print(tr('Ошибка: {0}').format(e))
+        print(tr('\nУСПЕШНО! Все настройки применены.'))
 
     for temp_f in temp_files:
         if os.path.exists(temp_f): os.remove(temp_f)
-except Exception as main_error: print('\n[КРИТИЧЕСКАЯ ОШИБКА]:', main_error)
-input('\nНажмите Enter, чтобы закрыть окно...')
+except Exception as main_error: print(tr('\n[КРИТИЧЕСКАЯ ОШИБКА]:'), main_error)
+input(tr('\nНажмите Enter, чтобы закрыть окно...'))

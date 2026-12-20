@@ -1,3 +1,5 @@
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+from i18n import tr, is_yes
 import os, sys, subprocess, warnings, importlib.util
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 
@@ -9,9 +11,9 @@ missing = [name for name in required_check if importlib.util.find_spec(name) is 
 
 if missing:
     print('===================================================')
-    print('[СИСТЕМА] АВТОМАТИЧЕСКАЯ НАСТРОЙКА PORTABLE-СРЕДЫ')
+    print(tr('[СИСТЕМА] АВТОМАТИЧЕСКАЯ НАСТРОЙКА PORTABLE-СРЕДЫ'))
     print('===================================================')
-    print('Загружаю компоненты для скачивания медиа...')
+    print(tr('Загружаю компоненты для скачивания медиа...'))
     print()
     try:
         # yt-dlp[default,curl_cffi] — версия curl_cffi подбирается yt-dlp автоматически
@@ -19,12 +21,12 @@ if missing:
         # несовместимую версию и снова всё сломать.
         subprocess.run([sys.executable, '-m', 'pip', 'install',
                          'yt-dlp[default,curl_cffi]', 'imageio-ffmpeg', '--no-cache-dir'], check=True)
-        print('\n[СИСТЕМА] Настройка завершена! Перезапустите утилиту.')
-        input('Нажмите Enter для выхода...')
+        print(tr('\n[СИСТЕМА] Настройка завершена! Перезапустите утилиту.'))
+        input(tr('Нажмите Enter для выхода...'))
         sys.exit()
     except Exception as e:
-        print(f'\n[ОШИБКА АВТОУСТАНОВКИ]: {e}')
-        input('Нажмите Enter для выхода...')
+        print(tr('\n[ОШИБКА АВТОУСТАНОВКИ]: {0}').format(e))
+        input(tr('Нажмите Enter для выхода...'))
         sys.exit()
 
 def ensure_js_runtime():
@@ -40,13 +42,13 @@ def ensure_js_runtime():
             return shutil.which('deno')
     path = find()
     if path: return path
-    print('[СИСТЕМА] Первый запуск после обновления: ставлю JS-движок deno для YouTube (~40 МБ, один раз)...')
+    print(tr('[СИСТЕМА] Первый запуск после обновления: ставлю JS-движок deno для YouTube (~40 МБ, один раз)...'))
     try:
         subprocess.run([sys.executable, '-m', 'pip', 'install', 'deno', '--no-cache-dir', '--quiet',
                         '--no-warn-script-location'], check=True)
         importlib.invalidate_caches()
     except Exception as e:
-        print(f'[ПРЕДУПРЕЖДЕНИЕ] Не удалось поставить deno ({e}). YouTube может отвечать ошибкой 403.')
+        print(tr('[ПРЕДУПРЕЖДЕНИЕ] Не удалось поставить deno ({0}). YouTube может отвечать ошибкой 403.').format(e))
         return None
     return find()
 
@@ -86,8 +88,8 @@ def unique_cut_path(base, ext, start_sec, end_sec):
     return candidate
 
 
-def ask_downscale(prompt_text='Уменьшить видео до 1080p? Заметно ускоряет точную обрезку 4K/2K (y/N): '):
-    return input(prompt_text).strip().lower() == 'y'
+def ask_downscale(prompt_text=tr('Уменьшить видео до 1080p? Заметно ускоряет точную обрезку 4K/2K (y/N): ')):
+    return is_yes(input(prompt_text))
 
 
 def reencode_args(ext, downscale=False):
@@ -104,30 +106,30 @@ def reencode_args(ext, downscale=False):
 
 def cut_local_file():
     """Режим 2: обрезка уже скачанного файла на компьютере через ffmpeg."""
-    print('\n===================================================\n    ОБРЕЗКА ЛОКАЛЬНОГО ФАЙЛА (ВИДЕО/АУДИО)\n===================================================')
-    file_input = input('Перетащите файл в окно или вставьте путь к нему: ').strip().strip('"').strip("'")
+    print(tr('\n===================================================\n    ОБРЕЗКА ЛОКАЛЬНОГО ФАЙЛА (ВИДЕО/АУДИО)\n==================================================='))
+    file_input = input(tr('Перетащите файл в окно или вставьте путь к нему: ')).strip().strip('"').strip("'")
     if not file_input or not os.path.isfile(file_input):
-        print('\n[ОШИБКА]: файл не найден по указанному пути.')
-        input('Нажмите Enter для выхода...'); sys.exit()
+        print(tr('\n[ОШИБКА]: файл не найден по указанному пути.'))
+        input(tr('Нажмите Enter для выхода...')); sys.exit()
     if not ffmpeg_path:
-        print('\n[ОШИБКА]: ffmpeg не найден (imageio-ffmpeg не установлен). Перезапустите утилиту для автонастройки.')
-        input('Нажмите Enter для выхода...'); sys.exit()
+        print(tr('\n[ОШИБКА]: ffmpeg не найден (imageio-ffmpeg не установлен). Перезапустите утилиту для автонастройки.'))
+        input(tr('Нажмите Enter для выхода...')); sys.exit()
 
-    print('\nУкажите время НАЧАЛА фрагмента (напр. 00:01:30, 1:30 или 90 — просто секунды).\nПусто = с самого начала файла.')
-    start_sec = parse_time(input('НАЧАЛО: ').strip())
+    print(tr('\nУкажите время НАЧАЛА фрагмента (напр. 00:01:30, 1:30 или 90 — просто секунды).\nПусто = с самого начала файла.'))
+    start_sec = parse_time(input(tr('НАЧАЛО: ')).strip())
 
-    print('Укажите время ОКОНЧАНИЯ фрагмента (в том же формате).\nПусто = до самого конца файла.')
-    end_raw = input('ОКОНЧАНИЕ: ').strip()
+    print(tr('Укажите время ОКОНЧАНИЯ фрагмента (в том же формате).\nПусто = до самого конца файла.'))
+    end_raw = input(tr('ОКОНЧАНИЕ: ')).strip()
     duration_args = []
     if end_raw:
         end_sec = parse_time(end_raw)
         if end_sec <= start_sec:
-            print('\n[ОШИБКА]: время окончания должно быть позже времени начала.')
-            input('Нажмите Enter для выхода...'); sys.exit()
+            print(tr('\n[ОШИБКА]: время окончания должно быть позже времени начала.'))
+            input(tr('Нажмите Enter для выхода...')); sys.exit()
         duration_args = ['-t', str(end_sec - start_sec)]
 
-    print('\nВыберите режим обрезки:\n1 - Быстро (без пересжатия; начало может сдвинуться на пару секунд до ближайшего опорного кадра)\n2 - Точно (с пересжатием; режет ровно по указанным секундам, но медленнее)')
-    cut_mode = input('Ваш выбор (1 или 2): ').strip()
+    print(tr('\nВыберите режим обрезки:\n1 - Быстро (без пересжатия; начало может сдвинуться на пару секунд до ближайшего опорного кадра)\n2 - Точно (с пересжатием; режет ровно по указанным секундам, но медленнее)'))
+    cut_mode = input(tr('Ваш выбор (1 или 2): ')).strip()
     downscale = ask_downscale() if (cut_mode == '2' and os.path.splitext(file_input)[1].lower() in ('.mp4', '.mkv', '.mov', '.avi', '.webm', '.m4v')) else False
 
     base, ext = os.path.splitext(file_input)
@@ -142,13 +144,13 @@ def cut_local_file():
         # Быстрая обрезка: -ss ДО -i — мгновенный переход без перекодирования потоков
         cmd = [ffmpeg_path, '-y', '-ss', str(start_sec), '-i', file_input] + duration_args + ['-c', 'copy', '-avoid_negative_ts', 'make_zero', out_path]
 
-    print('\n[СИСТЕМА] Обрезаю файл, подождите...\n')
+    print(tr('\n[СИСТЕМА] Обрезаю файл, подождите...\n'))
     try:
         subprocess.run(cmd, check=True)
-        print('\n' + '='*50 + f'\nУСПЕШНО! Обрезанный файл сохранён здесь:\n{out_path}\n' + '='*50)
+        print('\n' + '='*50 + tr('\nУСПЕШНО! Обрезанный файл сохранён здесь:\n{0}\n').format(out_path) + '='*50)
     except Exception as e:
-        print(f'\n[ОШИБКА ОБРЕЗКИ]: {e}')
-    input('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...')
+        print(tr('\n[ОШИБКА ОБРЕЗКИ]: {0}').format(e))
+    input(tr('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...'))
     sys.exit()
 
 
@@ -171,7 +173,7 @@ def parse_dropped_paths(raw):
                 full = os.path.join(item, name)
                 if os.path.isfile(full) and name.lower().endswith(MEDIA_EXTS): files.append(full)
         elif os.path.isfile(item): files.append(item)
-        else: print(f'[ПРОПУСК] не найден: {item}')
+        else: print(tr('[ПРОПУСК] не найден: {0}').format(item))
     return files
 
 
@@ -187,18 +189,18 @@ def unique_audio_path(base, ext):
 
 def extract_audio_local():
     """Режим 3: извлечение звука из уже скачанных видеофайлов (один или несколько) через ffmpeg."""
-    print('\n===================================================\n    ИЗВЛЕЧЕНИЕ ЗВУКА ИЗ ФАЙЛОВ НА КОМПЬЮТЕРЕ\n===================================================')
+    print(tr('\n===================================================\n    ИЗВЛЕЧЕНИЕ ЗВУКА ИЗ ФАЙЛОВ НА КОМПЬЮТЕРЕ\n==================================================='))
     if not ffmpeg_path:
-        print('\n[ОШИБКА]: ffmpeg не найден (imageio-ffmpeg не установлен). Перезапустите утилиту для автонастройки.')
-        input('Нажмите Enter для выхода...'); sys.exit()
-    raw = input('Перетащите в окно один или несколько файлов (или папку с видео) и нажмите Enter:\n').strip()
+        print(tr('\n[ОШИБКА]: ffmpeg не найден (imageio-ffmpeg не установлен). Перезапустите утилиту для автонастройки.'))
+        input(tr('Нажмите Enter для выхода...')); sys.exit()
+    raw = input(tr('Перетащите в окно один или несколько файлов (или папку с видео) и нажмите Enter:\n')).strip()
     files = parse_dropped_paths(raw)
     if not files:
-        print('\n[ОШИБКА]: не найдено ни одного файла.')
-        input('Нажмите Enter для выхода...'); sys.exit()
+        print(tr('\n[ОШИБКА]: не найдено ни одного файла.'))
+        input(tr('Нажмите Enter для выхода...')); sys.exit()
 
-    print('\nВ каком формате сохранить звук?\n1 - MP3 (универсальный, с пересжатием)\n2 - M4A без потерь качества (звук просто копируется, мгновенно)')
-    fmt = input('Ваш выбор (1 или 2): ').strip()
+    print(tr('\nВ каком формате сохранить звук?\n1 - MP3 (универсальный, с пересжатием)\n2 - M4A без потерь качества (звук просто копируется, мгновенно)'))
+    fmt = input(tr('Ваш выбор (1 или 2): ')).strip()
     quiet = ['-hide_banner', '-loglevel', 'error', '-stats']
 
     done, failed = [], []
@@ -210,7 +212,7 @@ def extract_audio_local():
             r = subprocess.run([ffmpeg_path, '-y', '-i', src, '-vn', '-c:a', 'copy'] + quiet + [out_path])
             if r.returncode != 0:
                 # Исходный звук не AAC (webm/mkv/opus и т.п.) — в M4A копировать нельзя, перекодируем в AAC
-                print('   Звук в другом формате — перекодирую в AAC...')
+                print(tr('   Звук в другом формате — перекодирую в AAC...'))
                 try: os.remove(out_path)
                 except Exception: pass
                 r = subprocess.run([ffmpeg_path, '-y', '-i', src, '-vn', '-c:a', 'aac', '-b:a', '256k'] + quiet + [out_path])
@@ -224,13 +226,13 @@ def extract_audio_local():
             try: os.remove(out_path)
             except Exception: pass
 
-    print('\n' + '='*50 + f'\nГОТОВО: извлечено {len(done)} из {len(files)}. Звук сохранён рядом с исходными файлами.')
+    print('\n' + '='*50 + tr('\nГОТОВО: извлечено {0} из {1}. Звук сохранён рядом с исходными файлами.').format(len(done), len(files)))
     for p in done: print('  ' + p)
     if failed:
-        print('\nНе удалось обработать (возможно, в файле нет звуковой дорожки):')
+        print(tr('\nНе удалось обработать (возможно, в файле нет звуковой дорожки):'))
         for p in failed: print('  ' + p)
     print('='*50)
-    input('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...')
+    input(tr('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...'))
     sys.exit()
 
 
@@ -246,16 +248,15 @@ def ensure_fresh_ffmpeg():
         return
     if ver >= MIN_IMAGEIO_FFMPEG:
         return
-    print(f'\n[ВНИМАНИЕ] Встроенный ffmpeg устарел (imageio-ffmpeg {imageio_ffmpeg.__version__}). С ним часть видео '
-          'с телефона и из Telegram не обрабатывается (ошибка "Invalid color space").')
-    if input('Обновить сейчас? Нужен интернет, ~40 МБ (Y/n): ').strip().lower() in ('', 'y', 'д'):
+    print(tr('\n[ВНИМАНИЕ] Встроенный ffmpeg устарел (imageio-ffmpeg {0}). С ним часть видео с телефона и из Telegram не обрабатывается (ошибка "Invalid color space").').format(imageio_ffmpeg.__version__))
+    if (lambda a: not a.strip() or is_yes(a))(input(tr('Обновить сейчас? Нужен интернет, ~40 МБ (Y/n): '))):
         r = subprocess.run([sys.executable, '-m', 'pip', 'install', '--upgrade', 'imageio-ffmpeg', '--no-cache-dir'])
         if r.returncode == 0:
-            print('\n[СИСТЕМА] ffmpeg обновлён. Запустите этот пункт меню заново.')
+            print(tr('\n[СИСТЕМА] ffmpeg обновлён. Запустите этот пункт меню заново.'))
         else:
-            print('\n[ОШИБКА] Обновить не удалось — продолжать можно, но часть видео может не обработаться.')
+            print(tr('\n[ОШИБКА] Обновить не удалось — продолжать можно, но часть видео может не обработаться.'))
             return
-        input('Нажмите Enter для выхода...'); sys.exit()
+        input(tr('Нажмите Enter для выхода...')); sys.exit()
 
 
 VIDEO_EXTS = ('.mp4', '.mkv', '.mov', '.avi', '.webm', '.m4v', '.flv', '.wmv', '.ts', '.mpg', '.mpeg', '.3gp')
@@ -318,7 +319,7 @@ def describe_size(w, h):
     known = {(16, 9): '16:9', (9, 16): '9:16', (4, 3): '4:3', (3, 4): '3:4', (3, 2): '3:2', (2, 3): '2:3',
              (1, 1): '1:1', (21, 9): '21:9', (64, 27): '21:9'}
     ratio = known.get((a, b)) or (f'{a}:{b}' if a <= 50 and b <= 50 else f'{w / h:.2f}:1')
-    orient = 'горизонтальное' if w > h else ('вертикальное' if h > w else 'квадратное')
+    orient = tr('горизонтальное') if w > h else (tr('вертикальное') if h > w else tr('квадратное'))
     return f'{w}x{h} ({ratio}, {orient})'
 
 
@@ -334,18 +335,18 @@ def unique_resized_path(base, tag):
 
 def resize_video_local():
     """Режим 4: изменение размера кадра (разрешения) уже скачанных видео, один файл или несколько."""
-    print('\n===================================================\n    ИЗМЕНЕНИЕ РАЗМЕРА КАДРА ВИДЕО\n===================================================')
+    print(tr('\n===================================================\n    ИЗМЕНЕНИЕ РАЗМЕРА КАДРА ВИДЕО\n==================================================='))
     if not ffmpeg_path:
-        print('\n[ОШИБКА]: ffmpeg не найден (imageio-ffmpeg не установлен). Перезапустите утилиту для автонастройки.')
-        input('Нажмите Enter для выхода...'); sys.exit()
+        print(tr('\n[ОШИБКА]: ffmpeg не найден (imageio-ffmpeg не установлен). Перезапустите утилиту для автонастройки.'))
+        input(tr('Нажмите Enter для выхода...')); sys.exit()
     ensure_fresh_ffmpeg()
-    raw = input('Перетащите в окно один или несколько видеофайлов (или папку с видео) и нажмите Enter:\n').strip()
+    raw = input(tr('Перетащите в окно один или несколько видеофайлов (или папку с видео) и нажмите Enter:\n')).strip()
     files = [f for f in parse_dropped_paths(raw) if f.lower().endswith(VIDEO_EXTS)]
     if not files:
-        print('\n[ОШИБКА]: не найдено ни одного видеофайла.')
-        input('Нажмите Enter для выхода...'); sys.exit()
+        print(tr('\n[ОШИБКА]: не найдено ни одного видеофайла.'))
+        input(tr('Нажмите Enter для выхода...')); sys.exit()
 
-    print('\nТекущий размер кадра:')
+    print(tr('\nТекущий размер кадра:'))
     for f in files:
         info = video_info(f)
         if info:
@@ -353,26 +354,21 @@ def resize_video_local():
             dur = f', {int(secs // 60)}:{int(secs % 60):02d}' if secs else ''
             print(f'   {os.path.basename(f)}: {describe_size(w0, h0)}{dur}')
         else:
-            print(f'   {os.path.basename(f)}: размер определить не удалось')
+            print(tr('   {0}: размер определить не удалось').format(os.path.basename(f)))
 
-    print('\nНовый размер кадра в пикселях, ширина x высота (напр. 1024x768).\n'
-          'Можно одно число — ширину (напр. 1280), тогда высота подберётся по пропорциям.\n'
-          'Готовые варианты: 1 - 1920x1080, 2 - 1280x720, 3 - 1024x768, 4 - 854x480')
-    raw_size = input('РАЗМЕР: ').strip()
+    print(tr('\nНовый размер кадра в пикселях, ширина x высота (напр. 1024x768).\nМожно одно число — ширину (напр. 1280), тогда высота подберётся по пропорциям.\nГотовые варианты: 1 - 1920x1080, 2 - 1280x720, 3 - 1024x768, 4 - 854x480'))
+    raw_size = input(tr('РАЗМЕР: ')).strip()
     raw_size = {'1': '1920x1080', '2': '1280x720', '3': '1024x768', '4': '854x480'}.get(raw_size, raw_size)
     size = parse_size(raw_size)
     if not size:
-        print('\n[ОШИБКА]: не понял размер. Пример: 1024x768 или 1280.')
-        input('Нажмите Enter для выхода...'); sys.exit()
+        print(tr('\n[ОШИБКА]: не понял размер. Пример: 1024x768 или 1280.'))
+        input(tr('Нажмите Enter для выхода...')); sys.exit()
     w, h = even(size[0]), (even(size[1]) if size[1] else None)
 
     how, tag = 'fit', (f'{w}x{h}' if h else f'w{w}')
     if h:
-        print('\nЕсли пропорции видео и нового размера не совпадают (напр. 1800x1200 -> 1024x768):\n'
-              '1 - Вписать без искажений (кадр может выйти чуть меньше по одной стороне, напр. 1024x683)\n'
-              '2 - Ровно по размеру, лишнее по краям обрезать\n'
-              '3 - Ровно по размеру, добавить чёрные полосы')
-        c = input('Ваш выбор (1, 2 или 3; Enter = 1): ').strip()
+        print(tr('\nЕсли пропорции видео и нового размера не совпадают (напр. 1800x1200 -> 1024x768):\n1 - Вписать без искажений (кадр может выйти чуть меньше по одной стороне, напр. 1024x683)\n2 - Ровно по размеру, лишнее по краям обрезать\n3 - Ровно по размеру, добавить чёрные полосы'))
+        c = input(tr('Ваш выбор (1, 2 или 3; Enter = 1): ')).strip()
         how = {'2': 'crop', '3': 'pad'}.get(c, 'fit')
         tag = {'fit': f'max{w}x{h}', 'crop': f'{w}x{h}_crop', 'pad': f'{w}x{h}_pad'}[how]
 
@@ -387,7 +383,7 @@ def resize_video_local():
         # Звук копируем без пересжатия; если его формат не подходит для MP4 — перекодируем в AAC
         r = subprocess.run([ffmpeg_path, '-y', '-i', src] + video_args + ['-c:a', 'copy'] + quiet + [out_path])
         if r.returncode != 0:
-            print('   Звук в другом формате — перекодирую в AAC...')
+            print(tr('   Звук в другом формате — перекодирую в AAC...'))
             r = subprocess.run([ffmpeg_path, '-y', '-i', src] + video_args + ['-c:a', 'aac', '-b:a', '192k'] + quiet + [out_path])
         if r.returncode == 0 and os.path.isfile(out_path) and os.path.getsize(out_path) > 0:
             done.append(out_path)
@@ -396,13 +392,13 @@ def resize_video_local():
             try: os.remove(out_path)
             except Exception: pass
 
-    print('\n' + '='*50 + f'\nГОТОВО: обработано {len(done)} из {len(files)}. Новые файлы лежат рядом с исходными.')
+    print('\n' + '='*50 + tr('\nГОТОВО: обработано {0} из {1}. Новые файлы лежат рядом с исходными.').format(len(done), len(files)))
     for p in done: print('  ' + p)
     if failed:
-        print('\nНе удалось обработать:')
+        print(tr('\nНе удалось обработать:'))
         for p in failed: print('  ' + p)
     print('='*50)
-    input('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...')
+    input(tr('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...'))
     sys.exit()
 
 
@@ -419,26 +415,25 @@ def unique_suffix_path(base, suffix):
 def stabilize_video_local():
     """Режим 5: стабилизация дрожащего видео (vidstab, 2 прохода) и/или шумодав с резкостью."""
     import tempfile, shutil
-    print('\n===================================================\n    СТАБИЛИЗАЦИЯ И УЛУЧШЕНИЕ ВИДЕО\n===================================================')
+    print(tr('\n===================================================\n    СТАБИЛИЗАЦИЯ И УЛУЧШЕНИЕ ВИДЕО\n==================================================='))
     if not ffmpeg_path:
-        print('\n[ОШИБКА]: ffmpeg не найден (imageio-ffmpeg не установлен). Перезапустите утилиту для автонастройки.')
-        input('Нажмите Enter для выхода...'); sys.exit()
+        print(tr('\n[ОШИБКА]: ffmpeg не найден (imageio-ffmpeg не установлен). Перезапустите утилиту для автонастройки.'))
+        input(tr('Нажмите Enter для выхода...')); sys.exit()
     ensure_fresh_ffmpeg()
-    raw = input('Перетащите в окно один или несколько видеофайлов (или папку с видео) и нажмите Enter:\n').strip()
+    raw = input(tr('Перетащите в окно один или несколько видеофайлов (или папку с видео) и нажмите Enter:\n')).strip()
     files = [f for f in parse_dropped_paths(raw) if f.lower().endswith(VIDEO_EXTS)]
     if not files:
-        print('\n[ОШИБКА]: не найдено ни одного видеофайла.')
-        input('Нажмите Enter для выхода...'); sys.exit()
+        print(tr('\n[ОШИБКА]: не найдено ни одного видеофайла.'))
+        input(tr('Нажмите Enter для выхода...')); sys.exit()
 
-    print('\nЧто сделать?\n1 - Стабилизировать (убрать дрожание камеры) + немного резкости\n'
-          '2 - Убрать шум, добавить резкость и чуть контраста (без стабилизации)\n3 - И то, и другое')
-    what = input('Ваш выбор (1, 2 или 3; Enter = 1): ').strip() or '1'
+    print(tr('\nЧто сделать?\n1 - Стабилизировать (убрать дрожание камеры) + немного резкости\n2 - Убрать шум, добавить резкость и чуть контраста (без стабилизации)\n3 - И то, и другое'))
+    what = input(tr('Ваш выбор (1, 2 или 3; Enter = 1): ')).strip() or '1'
     stab = what in ('1', '3')
     clean = what in ('2', '3')
     smoothing = 30
     if stab:
-        print('\nСила сглаживания: 1 - слабая (лёгкая тряска), 2 - средняя, 3 - сильная (съёмка на ходу)')
-        smoothing = {'1': 15, '3': 50}.get(input('Ваш выбор (1, 2 или 3; Enter = 2): ').strip(), 30)
+        print(tr('\nСила сглаживания: 1 - слабая (лёгкая тряска), 2 - средняя, 3 - сильная (съёмка на ходу)'))
+        smoothing = {'1': 15, '3': 50}.get(input(tr('Ваш выбор (1, 2 или 3; Enter = 2): ')).strip(), 30)
     suffix = {'1': 'stab', '2': 'clean', '3': 'stab_clean'}.get(what, 'stab')
     quiet = ['-hide_banner', '-loglevel', 'error', '-stats']
     enc = ['-c:v', 'libx264', '-crf', '23', '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart']
@@ -453,20 +448,20 @@ def stabilize_video_local():
         try:
             filters = []
             if stab:
-                print('   Проход 1 из 2: анализ дрожания...')
+                print(tr('   Проход 1 из 2: анализ дрожания...'))
                 r = subprocess.run([ffmpeg_path, '-y', '-i', src, '-vf', 'vidstabdetect=shakiness=8:accuracy=15:result=motion.trf',
                                     '-f', 'null', '-'] + quiet, cwd=work)
                 if r.returncode != 0 or not os.path.isfile(os.path.join(work, 'motion.trf')):
                     failed.append(src); continue
                 filters.append(f'vidstabtransform=input=motion.trf:smoothing={smoothing}:zoom=2')
                 if not clean: filters.append('unsharp=5:5:0.6')
-                print('   Проход 2 из 2: стабилизация...')
+                print(tr('   Проход 2 из 2: стабилизация...'))
             if clean:
                 filters.append('hqdn3d=3:3:6:6,unsharp=5:5:0.8,eq=contrast=1.05:saturation=1.1')
             vf = ','.join(filters)
             r = subprocess.run([ffmpeg_path, '-y', '-i', src, '-vf', vf] + enc + ['-c:a', 'copy'] + quiet + [out_path], cwd=work)
             if r.returncode != 0:
-                print('   Звук в другом формате — перекодирую в AAC...')
+                print(tr('   Звук в другом формате — перекодирую в AAC...'))
                 r = subprocess.run([ffmpeg_path, '-y', '-i', src, '-vf', vf] + enc + ['-c:a', 'aac', '-b:a', '192k'] + quiet + [out_path], cwd=work)
             if r.returncode == 0 and os.path.isfile(out_path) and os.path.getsize(out_path) > 0:
                 done.append(out_path)
@@ -477,13 +472,13 @@ def stabilize_video_local():
         finally:
             shutil.rmtree(work, ignore_errors=True)
 
-    print('\n' + '='*50 + f'\nГОТОВО: обработано {len(done)} из {len(files)}. Новые файлы лежат рядом с исходными.')
+    print('\n' + '='*50 + tr('\nГОТОВО: обработано {0} из {1}. Новые файлы лежат рядом с исходными.').format(len(done), len(files)))
     for p in done: print('  ' + p)
     if failed:
-        print('\nНе удалось обработать:')
+        print(tr('\nНе удалось обработать:'))
         for p in failed: print('  ' + p)
     print('='*50)
-    input('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...')
+    input(tr('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...'))
     sys.exit()
 
 
@@ -502,7 +497,7 @@ def save_settings(data):
     try:
         os.makedirs(os.path.dirname(SETTINGS_PATH), exist_ok=True)
         with open(SETTINGS_PATH, 'w', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False, indent=1)
-    except Exception as e: print(f'[ВНИМАНИЕ] Не удалось запомнить настройку: {e}')
+    except Exception as e: print(tr('[ВНИМАНИЕ] Не удалось запомнить настройку: {0}').format(e))
 
 
 def pick_folder_dialog(initial):
@@ -510,18 +505,18 @@ def pick_folder_dialog(initial):
     Портативный Python (ai_env) идёт без tkinter, поэтому окно рисует PowerShell (есть в любой Windows)."""
     ps = ("Add-Type -AssemblyName System.Windows.Forms;"
           "$d = New-Object System.Windows.Forms.FolderBrowserDialog;"
-          "$d.Description = 'Куда сохранять скачанное'; $d.ShowNewFolderButton = $true;"
+          "$d.Description = $env:DL_TITLE; $d.ShowNewFolderButton = $true;"
           "$d.SelectedPath = $env:DL_INITIAL;"
           "$owner = New-Object System.Windows.Forms.Form -Property @{TopMost = $true};"
           # путь передаётся в base64: вывод PowerShell в другой программе портит кириллицу в именах папок
           "if ($d.ShowDialog($owner) -eq 'OK') { [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($d.SelectedPath)) }")
-    print('[СИСТЕМА] Открываю окно выбора папки (может появиться за другими окнами)...')
+    print(tr('[СИСТЕМА] Открываю окно выбора папки (может появиться за другими окнами)...'))
     try:
         import base64
         # -EncodedCommand (UTF-16LE в base64): кириллица в тексте команды через -Command доходит искажённой
         encoded = base64.b64encode(ps.encode('utf-16-le')).decode('ascii')
         r = subprocess.run(['powershell', '-NoProfile', '-STA', '-EncodedCommand', encoded], capture_output=True,
-                           env={**os.environ, 'DL_INITIAL': initial})
+                           env={**os.environ, 'DL_INITIAL': initial, 'DL_TITLE': tr('Куда сохранять скачанное')})
         if r.returncode != 0: return None
         out = r.stdout.strip()
         return os.path.normpath(base64.b64decode(out).decode('utf-8')) if out else ''
@@ -534,28 +529,27 @@ def choose_output_folder(default_dir):
     settings = load_settings()
     current = settings.get('output_dir')
     if not current or not os.path.isdir(current): current = default_dir
-    print(f'\nКуда сохранить результат?\n   Сейчас: {current}\n'
-          'Enter - сюда | 1 - выбрать папку в окне | или вставьте путь к папке')
-    ans = input('Ваш выбор: ').strip().strip('"').strip("'")
+    print(tr('\nКуда сохранить результат?\n   Сейчас: {0}\nEnter - сюда | 1 - выбрать папку в окне | или вставьте путь к папке').format(current))
+    ans = input(tr('Ваш выбор: ')).strip().strip('"').strip("'")
     if not ans: return current
     new = pick_folder_dialog(current) if ans == '1' else ans
     if new is None:
-        print('[ВНИМАНИЕ] Окно выбора папки не открылось. Вставьте путь к папке (Enter — сохранить туда же):')
-        new = input('Папка: ').strip().strip('"').strip("'")
+        print(tr('[ВНИМАНИЕ] Окно выбора папки не открылось. Вставьте путь к папке (Enter — сохранить туда же):'))
+        new = input(tr('Папка: ')).strip().strip('"').strip("'")
     if not new:
-        print('[СИСТЕМА] Папка не выбрана — сохраняю туда же.'); return current
+        print(tr('[СИСТЕМА] Папка не выбрана — сохраняю туда же.')); return current
     try:
         os.makedirs(new, exist_ok=True)
     except Exception as e:
-        print(f'[ОШИБКА] Не удалось открыть папку ({e}) — сохраняю туда же.'); return current
+        print(tr('[ОШИБКА] Не удалось открыть папку ({0}) — сохраняю туда же.').format(e)); return current
     settings['output_dir'] = new; save_settings(settings)
-    print(f'[СИСТЕМА] Запомнил: {new}')
+    print(tr('[СИСТЕМА] Запомнил: {0}').format(new))
     return new
 
 
-print('===================================================\n    УНИВЕРСАЛЬНЫЙ СКАЧИВАТЕЛЬ МЕДИА (ВЕРСИЯ 8.0.3)\n===================================================')
-print('Что делаем?\n1 - Скачать видео/аудио по ссылке\n2 - Обрезать уже скачанный файл на компьютере\n3 - Извлечь звук из уже скачанных видеофайлов\n4 - Изменить размер кадра видео (напр. 1800x1200 -> 1024x768)\n5 - Стабилизировать дрожащее видео / убрать шум')
-mode_choice = input('Ваш выбор (1-5): ').strip()
+print(tr('===================================================\n    УНИВЕРСАЛЬНЫЙ СКАЧИВАТЕЛЬ МЕДИА (ВЕРСИЯ 8.0.3)\n==================================================='))
+print(tr('Что делаем?\n1 - Скачать видео/аудио по ссылке\n2 - Обрезать уже скачанный файл на компьютере\n3 - Извлечь звук из уже скачанных видеофайлов\n4 - Изменить размер кадра видео (напр. 1800x1200 -> 1024x768)\n5 - Стабилизировать дрожащее видео / убрать шум'))
+mode_choice = input(tr('Ваш выбор (1-5): ')).strip()
 if mode_choice == '2':
     cut_local_file()
 elif mode_choice == '3':
@@ -565,8 +559,8 @@ elif mode_choice == '4':
 elif mode_choice == '5':
     stabilize_video_local()
 
-print('\nВставьте ссылку на ролик (YouTube, VK, TikTok, Instagram, RuTube и др.):')
-url_input = input('ССЫЛКА: ').strip()
+print(tr('\nВставьте ссылку на ролик (YouTube, VK, TikTok, Instagram, RuTube и др.):'))
+url_input = input(tr('ССЫЛКА: ')).strip()
 if not url_input: sys.exit()
 
 url_lower = url_input.lower()
@@ -574,17 +568,17 @@ is_instagram = "instagram.com" in url_lower
 is_tiktok = "tiktok.com" in url_lower or "vt.tiktok" in url_lower or "vm.tiktok" in url_lower
 
 if is_instagram:
-    print('\n[ВНИМАНИЕ] Обнаружена ссылка на Instagram!')
-    print('Если доступ к Instagram у вас через VPN — убедитесь, что он сейчас включён.')
-    print('Чтобы обойти блокировку роботов, выберите ваш браузер:\n   0 - Не импортировать (скачать как гость)\n   1 - Google Chrome\n   2 - Яндекс.Браузер (Yandex)\n   3 - Opera\n   4 - Microsoft Edge')
-    browser_choice = input('Ваш выбор: ').strip()
+    print(tr('\n[ВНИМАНИЕ] Обнаружена ссылка на Instagram!'))
+    print(tr('Если доступ к Instagram у вас через VPN — убедитесь, что он сейчас включён.'))
+    print(tr('Чтобы обойти блокировку роботов, выберите ваш браузер:\n   0 - Не импортировать (скачать как гость)\n   1 - Google Chrome\n   2 - Яндекс.Браузер (Yandex)\n   3 - Opera\n   4 - Microsoft Edge'))
+    browser_choice = input(tr('Ваш выбор: ')).strip()
 elif is_tiktok:
-    print('\n[ВНИМАНИЕ] Обнаружена ссылка на защищенную соцсеть (TikTok)!\nЧтобы обойти блокировку роботов, выберите ваш браузер:\n   0 - Не импортировать (скачать как гость)\n   1 - Google Chrome\n   2 - Яндекс.Браузер (Yandex)\n   3 - Opera\n   4 - Microsoft Edge')
-    browser_choice = input('Ваш выбор: ').strip()
+    print(tr('\n[ВНИМАНИЕ] Обнаружена ссылка на защищенную соцсеть (TikTok)!\nЧтобы обойти блокировку роботов, выберите ваш браузер:\n   0 - Не импортировать (скачать как гость)\n   1 - Google Chrome\n   2 - Яндекс.Браузер (Yandex)\n   3 - Opera\n   4 - Microsoft Edge'))
+    browser_choice = input(tr('Ваш выбор: ')).strip()
 else: browser_choice = "0"
 
-print('\nВыберите формат извлечения:\n1 - Скачать ВИДЕО (.mp4)\n2 - Извлечь только чистый ЗВУК (.mp3) для Claude')
-choice = input('Ваш выбор (1 или 2): ').strip()
+print(tr('\nВыберите формат извлечения:\n1 - Скачать ВИДЕО (.mp4)\n2 - Извлечь только чистый ЗВУК (.mp3) для Claude'))
+choice = input(tr('Ваш выбор (1 или 2): ')).strip()
 
 def get_downloads_folder():
     """Возвращает РЕАЛЬНЫЙ путь к папке "Загрузки" по данным самой Windows —
@@ -656,7 +650,7 @@ def detect_local_proxy():
 proxy_url = detect_local_proxy()
 if proxy_url:
     cmd += ['--proxy', proxy_url]
-    print(f'[СИСТЕМА] Найден локальный прокси VPN, качаю через него: {proxy_url}')
+    print(tr('[СИСТЕМА] Найден локальный прокси VPN, качаю через него: {0}').format(proxy_url))
 
 # ВЫЧИСЛЯЕМ ПРЯМОЙ ПУТЬ К ПРОФИЛЮ ЯНДЕКСА ДЛЯ ПОДМЕНЫ CHROMIUM
 user_home = os.path.expanduser('~')
@@ -670,29 +664,29 @@ elif browser_choice == "3": cmd += ['--cookies-from-browser', 'opera']
 elif browser_choice == "4": cmd += ['--cookies-from-browser', 'edge']
 
 if choice == "2":
-    print('\n[СИСТЕМА] Настраиваю извлечение аудиопотока в MP3...'); cmd += ['-x', '--audio-format', 'mp3', '--audio-quality', '0']
+    print(tr('\n[СИСТЕМА] Настраиваю извлечение аудиопотока в MP3...')); cmd += ['-x', '--audio-format', 'mp3', '--audio-quality', '0']
 else:
-    print('\nВыберите желаемое качество видео:\n1 - Максимальное (4K / 2K / 1080p)\n2 - Оптимальное (Строго 1080p)\n3 - Экономное (720p)\n4 - Ультра-легкое (480p / 360p)')
-    q_choice = input('Ваш выбор (1, 2, 3 или 4): ').strip()
+    print(tr('\nВыберите желаемое качество видео:\n1 - Максимальное (4K / 2K / 1080p)\n2 - Оптимальное (Строго 1080p)\n3 - Экономное (720p)\n4 - Ультра-легкое (480p / 360p)'))
+    q_choice = input(tr('Ваш выбор (1, 2, 3 или 4): ')).strip()
     # Сортировка вместо фильтров: "res:480" = самое большое не выше 480p, а если сайт такого не даёт или не
     # сообщает высоту — ближайшее к 480p. Раньше последний запасной вариант "b" был без ограничения,
     # и на таких сайтах вместо 480p качалось 1080p.
     max_height = {"2": 1080, "3": 720, "4": 480}.get(q_choice)
     sort_str = (f'res:{max_height},' if max_height else '') + 'ext:mp4:m4a'
-    print('\n[СИСТЕМА] Настраиваю скачивание видеопотока...'); cmd += ['-f', 'bv*+ba/b', '-S', sort_str]
+    print(tr('\n[СИСТЕМА] Настраиваю скачивание видеопотока...')); cmd += ['-f', 'bv*+ba/b', '-S', sort_str]
 
-print('\nСкачать ролик целиком или только фрагмент?\n1 - Целиком\n2 - Только фрагмент (укажу время начала и конца)')
-fragment_choice = input('Ваш выбор (1 или 2): ').strip()
+print(tr('\nСкачать ролик целиком или только фрагмент?\n1 - Целиком\n2 - Только фрагмент (укажу время начала и конца)'))
+fragment_choice = input(tr('Ваш выбор (1 или 2): ')).strip()
 if fragment_choice == '2':
-    print('\nВремя НАЧАЛА фрагмента (напр. 00:01:30, 1:30 или 90 — секунды). Пусто = с начала ролика.')
-    frag_start = input('НАЧАЛО: ').strip() or '0'
-    print('Время ОКОНЧАНИЯ фрагмента (в том же формате). Пусто = до конца ролика.')
-    frag_end = input('ОКОНЧАНИЕ: ').strip() or 'inf'
+    print(tr('\nВремя НАЧАЛА фрагмента (напр. 00:01:30, 1:30 или 90 — секунды). Пусто = с начала ролика.'))
+    frag_start = input(tr('НАЧАЛО: ')).strip() or '0'
+    print(tr('Время ОКОНЧАНИЯ фрагмента (в том же формате). Пусто = до конца ролика.'))
+    frag_end = input(tr('ОКОНЧАНИЕ: ')).strip() or 'inf'
     # --download-sections качает с сервиса только нужный кусок (экономит трафик и время),
     # --force-keyframes-at-cuts нужен, чтобы обрезка была точной, а не по ближайшему опорному кадру
     sections_args = ['--download-sections', f'*{frag_start}-{frag_end}', '--force-keyframes-at-cuts']
     # Если сервер не даст вырезать фрагмент напрямую, ролик скачается целиком и будет перекодирован локально
-    downscale_fallback = ask_downscale('\nЕсли придётся резать локально — уменьшить видео до 1080p для ускорения? (y/N): ') if choice != "2" else False
+    downscale_fallback = ask_downscale(tr('\nЕсли придётся резать локально — уменьшить видео до 1080p для ускорения? (y/N): ')) if choice != "2" else False
 else:
     sections_args = []
     downscale_fallback = False
@@ -724,7 +718,7 @@ def cut_after_download(full_path, start_txt, end_txt):
     if end_txt and end_txt != 'inf':
         end_sec = parse_time(end_txt)
         if end_sec <= start_sec:
-            raise ValueError('время окончания должно быть позже времени начала')
+            raise ValueError(tr('время окончания должно быть позже времени начала'))
         duration_args = ['-t', str(end_sec - start_sec)]
     base, ext = os.path.splitext(os.path.join(output_dir, os.path.basename(full_path)))
     end_val = (start_sec + float(duration_args[1])) if duration_args else None
@@ -738,38 +732,37 @@ def report_resolution(path):
     """Печатает реальное разрешение готового видео — сразу видно, совпало ли с выбранным качеством."""
     if not path or not ffmpeg_path or not os.path.isfile(path) or choice == "2": return
     info = video_info(path)
-    if info: print(f'Разрешение файла: {info[0]}x{info[1]}')
+    if info: print(tr('Разрешение файла: {0}x{1}').format(info[0], info[1]))
 
 
-print('Запускаю фоновый поток извлечения... Пожалуйста, подождите...\n')
+print(tr('Запускаю фоновый поток извлечения... Пожалуйста, подождите...\n'))
 try:
     ok, final_path = run_ytdlp(cmd + path_args + sections_args)
     if ok:
-        print('\n' + '='*50 + f'\nУСПЕШНО! Файл сохранён здесь:\n{final_path or output_dir}')
+        print('\n' + '='*50 + tr('\nУСПЕШНО! Файл сохранён здесь:\n{0}').format(final_path or output_dir))
         report_resolution(final_path)
         print('='*50)
     elif sections_args and ffmpeg_path:
         # Сервер (например, VK) отклонил прямое вырезание фрагмента (HTTP 400) — качаем целиком и режем локально.
         # Полный ролик кладём во временную папку: в папку результата попадает только фрагмент.
-        print('\n[СИСТЕМА] Прямая загрузка фрагмента не удалась. Скачиваю ролик целиком и вырежу фрагмент локально...\n')
+        print(tr('\n[СИСТЕМА] Прямая загрузка фрагмента не удалась. Скачиваю ролик целиком и вырежу фрагмент локально...\n'))
         ok, full_path = run_ytdlp(cmd + ['-P', f'home:{temp_dir}', '-P', f'temp:{temp_dir}'])
         if not ok or not full_path or not os.path.isfile(full_path):
-            raise RuntimeError('не удалось скачать ролик целиком')
-        print('\n[СИСТЕМА] Вырезаю фрагмент из скачанного файла...\n')
+            raise RuntimeError(tr('не удалось скачать ролик целиком'))
+        print(tr('\n[СИСТЕМА] Вырезаю фрагмент из скачанного файла...\n'))
         out_path = cut_after_download(full_path, frag_start, frag_end)
-        print('\n' + '='*50 + f'\nУСПЕШНО! Фрагмент сохранён здесь:\n{out_path}')
+        print('\n' + '='*50 + tr('\nУСПЕШНО! Фрагмент сохранён здесь:\n{0}').format(out_path))
         report_resolution(out_path)
         print('='*50)
-        if input('\nСохранить и полный ролик рядом с фрагментом? (y/N): ').strip().lower() == 'y':
+        if is_yes(input(tr('\nСохранить и полный ролик рядом с фрагментом? (y/N): '))):
             import shutil
-            try: print('Полный ролик: ' + shutil.move(full_path, output_dir))
-            except Exception as e: print(f'Не удалось перенести: {e}')
+            try: print(tr('Полный ролик: ') + shutil.move(full_path, output_dir))
+            except Exception as e: print(tr('Не удалось перенести: {0}').format(e))
         else:
-            try: os.remove(full_path); print('Полный ролик удалён из временной папки.')
-            except Exception as e: print(f'Не удалось удалить: {e}')
+            try: os.remove(full_path); print(tr('Полный ролик удалён из временной папки.'))
+            except Exception as e: print(tr('Не удалось удалить: {0}').format(e))
     else:
-        hint = '' if proxy_url else ('\nЕсли выше "Could not resolve host" — сайт заблокирован провайдером: включите VPN '
-                                     'или задайте прокси (переменная DOWNLOADER_PROXY, напр. socks5h://127.0.0.1:10808).')
-        raise RuntimeError('yt-dlp завершился с ошибкой' + hint)
-except Exception as e: print(f'\n[ОШИБКА СКАЧИВАНИЯ]: {e}')
-input('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...')
+        hint = '' if proxy_url else (tr('\nЕсли выше "Could not resolve host" — сайт заблокирован провайдером: включите VPN или задайте прокси (переменная DOWNLOADER_PROXY, напр. socks5h://127.0.0.1:10808).'))
+        raise RuntimeError(tr('yt-dlp завершился с ошибкой') + hint)
+except Exception as e: print(tr('\n[ОШИБКА СКАЧИВАНИЯ]: {0}').format(e))
+input(tr('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...'))

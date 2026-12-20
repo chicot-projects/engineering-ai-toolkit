@@ -6,6 +6,7 @@ import warnings
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i18n import tr, is_yes
 from core_paths import parse_dragged_paths, scan_files
 
 
@@ -16,20 +17,20 @@ def ensure_heic_support():
         return pillow_heif, Image
     except ImportError:
         print('===================================================')
-        print('[СИСТЕМА] НАСТРОЙКА ПЛАГИНОВ ДЛЯ HEIC / HEIF ФОТО')
+        print(tr('[СИСТЕМА] НАСТРОЙКА ПЛАГИНОВ ДЛЯ HEIC / HEIF ФОТО'))
         print('===================================================')
-        print('Загружаю необходимые графические библиотеки...')
+        print(tr('Загружаю необходимые графические библиотеки...'))
         print()
         try:
             subprocess.run([sys.executable, '-m', 'pip', 'install', 'pillow', 'pillow-heif', '--no-cache-dir'], check=True)
             import pillow_heif
             from PIL import Image
-            print('\n[СИСТЕМА] Настройка завершена!')
-            input('Нажмите Enter, чтобы закрыть окно, и запустите утилиту заново.')
+            print(tr('\n[СИСТЕМА] Настройка завершена!'))
+            input(tr('Нажмите Enter, чтобы закрыть окно, и запустите утилиту заново.'))
             sys.exit()
         except Exception as e:
-            print(f'\n[ОШИБКА АВТОУСТАНОВКИ]: {e}')
-            input('Нажмите Enter для выхода...')
+            print(tr('\n[ОШИБКА АВТОУСТАНОВКИ]: {0}').format(e))
+            input(tr('Нажмите Enter для выхода...'))
             sys.exit()
 
 
@@ -38,65 +39,65 @@ def run_heic_converter():
     pillow_heif.register_heif_opener()
 
     print()
-    print('Перетащите сюда ОДНУ фотографию (.heic / .heif), либо перетащите')
-    print('ПАПКУ — тогда сконвертируются сразу ВСЕ подходящие фото внутри неё.')
+    print(tr('Перетащите сюда ОДНУ фотографию (.heic / .heif), либо перетащите'))
+    print(tr('ПАПКУ — тогда сконвертируются сразу ВСЕ подходящие фото внутри неё.'))
     print()
 
-    user_input = input('ВВОД: ').strip()
+    user_input = input(tr('ВВОД: ')).strip()
     if not user_input:
-        print('Вы ничего не ввели!')
+        print(tr('Вы ничего не ввели!'))
         return
 
     paths = parse_dragged_paths(user_input)
     files_to_process, _ = scan_files(paths, ('.heic', '.heif'))
 
     if not files_to_process:
-        print('Подходящие фотографии (.heic или .heif) не найдены!')
+        print(tr('Подходящие фотографии (.heic или .heif) не найдены!'))
         return
 
-    print(f'\nНайдено файлов для конвертации: {len(files_to_process)}\n')
+    print(tr('\nНайдено файлов для конвертации: {0}\n').format(len(files_to_process)))
 
     for file_path in files_to_process:
         file_dir = os.path.dirname(file_path)
         file_basename = os.path.basename(file_path)
         base_name, ext = os.path.splitext(file_basename)
         final_jpg = os.path.join(file_dir, base_name + '.jpg')
-        print(f'Конвертирую: {file_basename} -> {base_name}.jpg')
+        print(tr('Конвертирую: {0} -> {1}.jpg').format(file_basename, base_name))
         try:
             img = Image.open(file_path)
             img.save(final_jpg, format="JPEG", quality=95, optimize=True)
-            print('Успешно!')
+            print(tr('Успешно!'))
         except Exception as e:
-            print(f'Ошибка при обработке этого файла: {e}')
+            print(tr('Ошибка при обработке этого файла: {0}').format(e))
         print()
 
     print('===================================================')
-    print('ОТЛИЧНО! Все фотографии успешно переведены в JPEG.')
+    print(tr('ОТЛИЧНО! Все фотографии успешно переведены в JPEG.'))
     print('===================================================')
 
 
 def run_duplicate_finder():
     print()
-    print('Перетащите сюда ПАПКУ (или диск), где нужно найти дубликаты —')
-    print('поиск идёт рекурсивно, включая все вложенные подпапки.')
+    print(tr('Перетащите сюда ПАПКУ (или диск), где нужно найти дубликаты —'))
+    print(tr('поиск идёт рекурсивно, включая все вложенные подпапки.'))
     print()
 
-    user_input = input('ВВОД ПАПКИ ДЛЯ ПОИСКА: ').strip()
+    user_input = input(tr('ВВОД ПАПКИ ДЛЯ ПОИСКА: ')).strip()
     if not user_input:
-        print('Вы ничего не ввели!')
+        print(tr('Вы ничего не ввели!'))
         return
 
     paths = parse_dragged_paths(user_input)
     photo_extensions = ('.jpg', '.jpeg', '.png', '.heic', '.heif', '.webp', '.bmp', '.gif')
 
-    print('\n[СИСТЕМА] Сканирую папки и вычисляю цифровые отпечатки файлов...')
+    print(tr('\n[СИСТЕМА] Сканирую папки и вычисляю цифровые отпечатки файлов...'))
     files_list, _ = scan_files(paths, photo_extensions, recursive=True, skip_prefix='~')
 
     if not files_list:
-        print('Фотографии в указанном месте не найдены!')
+        print(tr('Фотографии в указанном месте не найдены!'))
         return
 
-    print(f'Проанализировано снимков: {len(files_list)}')
+    print(tr('Проанализировано снимков: {0}').format(len(files_list)))
 
     hashes_dict = {}
     for f_path in files_list:
@@ -114,34 +115,34 @@ def run_duplicate_finder():
 
     if not duplicate_groups:
         print('\n' + '=' * 50)
-        print('ОТЛИЧНО! Одинаковых фотографий в этой папке не обнаружено.')
+        print(tr('ОТЛИЧНО! Одинаковых фотографий в этой папке не обнаружено.'))
         print('=' * 50)
         return
 
-    print(f'\n[ВНИМАНИЕ] Обнаружено групп одинаковых фотографий: {len(duplicate_groups)}')
-    print('Переходим к пошаговой очистке. Будьте внимательны!\n')
+    print(tr('\n[ВНИМАНИЕ] Обнаружено групп одинаковых фотографий: {0}').format(len(duplicate_groups)))
+    print(tr('Переходим к пошаговой очистке. Будьте внимательны!\n'))
 
     for group_idx, group_paths in enumerate(duplicate_groups, 1):
-        print(f"--- ГРУППА ДУБЛИКАТОВ №{group_idx} из {len(duplicate_groups)} ---")
+        print(tr('--- ГРУППА ДУБЛИКАТОВ №{0} из {1} ---').format(group_idx, len(duplicate_groups)))
         try:
-            print(f"Размер файла: {os.path.getsize(group_paths[0]) / 1024:.1f} КБ. Найдены копии:")
+            print(tr('Размер файла: {0:.1f} КБ. Найдены копии:').format(os.path.getsize(group_paths[0]) / 1024))
         except Exception:
             pass
 
         for file_idx, p_path in enumerate(group_paths, 1):
             print(f"  [{file_idx}] -> {p_path}")
 
-        print("\nКакую копию ОСТАВИТЬ? Все остальные будут автоматически удалены.")
-        print("Введите номер файла (или нажмите ENTER, чтобы пропустить и ничего не удалять):")
-        choice = input("Ваш выбор: ").strip()
+        print(tr('\nКакую копию ОСТАВИТЬ? Все остальные будут автоматически удалены.'))
+        print(tr('Введите номер файла (или нажмите ENTER, чтобы пропустить и ничего не удалять):'))
+        choice = input(tr('Ваш выбор: ')).strip()
 
         if not choice or not choice.isdigit():
-            print("Группа пропущена без изменений.\n")
+            print(tr('Группа пропущена без изменений.\n'))
             continue
 
         keep_idx = int(choice) - 1
         if keep_idx < 0 or keep_idx >= len(group_paths):
-            print("Неверный номер! Группа пропущена.\n")
+            print(tr('Неверный номер! Группа пропущена.\n'))
             continue
 
         for idx, p_path in enumerate(group_paths):
@@ -149,13 +150,13 @@ def run_duplicate_finder():
                 continue
             try:
                 os.remove(p_path)
-                print(f"✓ Удалён дубликат: {os.path.basename(p_path)}")
+                print(tr('✓ Удалён дубликат: {0}').format(os.path.basename(p_path)))
             except Exception as e:
-                print(f"❌ Не удалось удалить файл {p_path}: {e}")
-        print("Очистка группы завершена.\n")
+                print(tr('❌ Не удалось удалить файл {0}: {1}').format(p_path, e))
+        print(tr('Очистка группы завершена.\n'))
 
     print('=' * 50)
-    print('УСПЕШНО! Все выбранные группы дубликатов обработаны.')
+    print(tr('УСПЕШНО! Все выбранные группы дубликатов обработаны.'))
     print('=' * 50)
 
 
@@ -236,14 +237,14 @@ def _video_date(path, ffmpeg_exe):
     if m:
         dt = datetime.strptime(m.group(1), '%Y-%m-%dT%H:%M:%S')
         if _plausible(dt):
-            return dt, 'видео (Apple)'
+            return dt, tr('видео (Apple)')
     m = re.search(r'creation_time\s*:\s*(\d{4}-\d\d-\d\d)[T ](\d\d:\d\d:\d\d)(\.\d+)?(Z)?', out)
     if m:
         dt = datetime.strptime(m.group(1) + ' ' + m.group(2), '%Y-%m-%d %H:%M:%S')
         if _plausible(dt):
             if m.group(4):  # Z = UTC -> местное время
                 dt = dt.replace(tzinfo=timezone.utc).astimezone().replace(tzinfo=None)
-            return dt, 'видео'
+            return dt, tr('видео')
     return None, None
 
 
@@ -258,14 +259,14 @@ def _name_date(filename):
         try:
             dt = datetime(*map(int, m.groups()))
             if _plausible(dt):
-                return dt, 'имя файла', True
+                return dt, tr('имя файла'), True
         except ValueError:
             continue
     for m in _NAME_D.finditer(stem):
         try:
             dt = datetime(*map(int, m.groups()))
             if _plausible(dt):
-                return dt, 'имя файла (без времени)', False
+                return dt, tr('имя файла (без времени)'), False
         except ValueError:
             continue
     return None, None, False
@@ -302,25 +303,25 @@ def _get_ffmpeg():
 
 def run_rename_by_date():
     print()
-    print('Переименование фото и видео по дате СЪЁМКИ (из самого файла):')
-    print('  фото  — EXIF «Дата съёмки»; видео — метка создания внутри файла;')
-    print('  нет метки — дата из имени (IMG_20231205_143210 и т.п.).')
-    print('  Дата записи на компьютер НЕ используется. Файлы без даты не трогаются.')
-    print('  Новое имя: 2023-12-05_14-32-10.jpg (серия в одну секунду -> _1, _2).')
+    print(tr('Переименование фото и видео по дате СЪЁМКИ (из самого файла):'))
+    print(tr('  фото  — EXIF «Дата съёмки»; видео — метка создания внутри файла;'))
+    print(tr('  нет метки — дата из имени (IMG_20231205_143210 и т.п.).'))
+    print(tr('  Дата записи на компьютер НЕ используется. Файлы без даты не трогаются.'))
+    print(tr('  Новое имя: 2023-12-05_14-32-10.jpg (серия в одну секунду -> _1, _2).'))
     print()
-    print('Перетащите сюда ПАПКУ (или файлы):')
-    user_input = input('ВВОД: ').strip()
+    print(tr('Перетащите сюда ПАПКУ (или файлы):'))
+    user_input = input(tr('ВВОД: ')).strip()
     if not user_input:
-        print('Вы ничего не ввели!')
+        print(tr('Вы ничего не ввели!'))
         return
     paths = parse_dragged_paths(user_input)
     recursive = False
     if any(os.path.isdir(p) for p in paths):
-        recursive = input('Включая подпапки? (y/N): ').strip().lower() in ('y', 'д', 'yes', 'да')
+        recursive = is_yes(input(tr('Включая подпапки? (y/N): ')))
 
     files, target_dir = scan_files(paths, RENAME_PHOTO_EXT + RENAME_VIDEO_EXT, recursive=recursive, skip_prefix=None)
     if not files:
-        print('Фото и видео не найдены!')
+        print(tr('Фото и видео не найдены!'))
         return
 
     Image = None
@@ -335,9 +336,9 @@ def run_rename_by_date():
                 _, Image = ensure_heic_support()
     ffmpeg_exe = _get_ffmpeg() if any(f.lower().endswith(RENAME_VIDEO_EXT) for f in files) else None
     if any(f.lower().endswith(RENAME_VIDEO_EXT) for f in files) and not ffmpeg_exe:
-        print('[!] ffmpeg не найден — для видео будет только дата из имени файла.')
+        print(tr('[!] ffmpeg не найден — для видео будет только дата из имени файла.'))
 
-    print(f'\nНайдено файлов: {len(files)}. Читаю даты...\n')
+    print(tr('\nНайдено файлов: {0}. Читаю даты...\n').format(len(files)))
     plan, no_date, already = [], [], 0
     taken = {}  # папка -> множество занятых имён (нижний регистр)
     for path in sorted(files):
@@ -368,28 +369,28 @@ def run_rename_by_date():
         for folder, old, new, src in plan:
             print(f'  {shown(folder, old):<{w}} -> {new}   [{src}]')
     print()
-    print(f'Будет переименовано: {len(plan)}')
+    print(tr('Будет переименовано: {0}').format(len(plan)))
     if already:
-        print(f'Уже названы по дате: {already}')
+        print(tr('Уже названы по дате: {0}').format(already))
     if no_date:
-        print(f'Без даты съёмки (не трогаю): {len(no_date)}')
+        print(tr('Без даты съёмки (не трогаю): {0}').format(len(no_date)))
         for p in no_date[:30]:
             print(f'   - {os.path.relpath(p, target_dir)}')
         if len(no_date) > 30:
-            print(f'   ... и ещё {len(no_date) - 30}')
+            print(tr('   ... и ещё {0}').format(len(no_date) - 30))
     if not plan:
         return
 
     print()
-    if input('Переименовать? (y/N): ').strip().lower() not in ('y', 'д', 'yes', 'да'):
-        print('Отменено, ничего не изменено.')
+    if not is_yes(input(tr('Переименовать? (y/N): '))):
+        print(tr('Отменено, ничего не изменено.'))
         return
 
     log_path = os.path.join(target_dir, f'{LOG_PREFIX}{datetime.now():%Y%m%d_%H%M%S}.csv')
     done = errors = 0
     with open(log_path, 'w', newline='', encoding='utf-8-sig') as lf:
         wr = csv.writer(lf, delimiter=';')
-        wr.writerow(['папка', 'было', 'стало', 'источник даты'])
+        wr.writerow([tr('папка'), tr('было'), tr('стало'), tr('источник даты')])
         for folder, old, new, src in plan:
             try:
                 os.rename(os.path.join(folder, old), os.path.join(folder, new))
@@ -401,36 +402,36 @@ def run_rename_by_date():
                 print(f'❌ {old}: {e}')
     print()
     print('=' * 50)
-    print(f'Готово: переименовано {done}' + (f', ошибок {errors}' if errors else ''))
-    print(f'Журнал: {log_path}')
-    print('Вернуть старые имена — режим 4 этого меню.')
+    print(tr('Готово: переименовано {0}').format(done) + (tr(', ошибок {0}').format(errors) if errors else ''))
+    print(tr('Журнал: {0}').format(log_path))
+    print(tr('Вернуть старые имена — режим 4 этого меню.'))
     print('=' * 50)
 
 
 def run_undo_rename():
     print()
-    print('Перетащите сюда файл журнала _rename_log_....csv')
-    print('(или папку — возьму самый свежий журнал в ней):')
-    user_input = input('ВВОД: ').strip()
+    print(tr('Перетащите сюда файл журнала _rename_log_....csv'))
+    print(tr('(или папку — возьму самый свежий журнал в ней):'))
+    user_input = input(tr('ВВОД: ')).strip()
     paths = parse_dragged_paths(user_input)
     if not paths:
-        print('Вы ничего не ввели!')
+        print(tr('Вы ничего не ввели!'))
         return
     p = paths[0]
     if os.path.isdir(p):
         logs = sorted(f for f in os.listdir(p) if f.startswith(LOG_PREFIX) and f.endswith('.csv'))
         if not logs:
-            print('Журналов переименования в этой папке нет.')
+            print(tr('Журналов переименования в этой папке нет.'))
             return
         p = os.path.join(p, logs[-1])
     if not os.path.isfile(p):
-        print('Файл не найден.')
+        print(tr('Файл не найден.'))
         return
     with open(p, encoding='utf-8-sig', newline='') as f:
         rows = list(csv.reader(f, delimiter=';'))[1:]
-    print(f'Журнал: {os.path.basename(p)}, записей: {len(rows)}')
-    if input('Вернуть старые имена? (y/N): ').strip().lower() not in ('y', 'д', 'yes', 'да'):
-        print('Отменено.')
+    print(tr('Журнал: {0}, записей: {1}').format(os.path.basename(p), len(rows)))
+    if not is_yes(input(tr('Вернуть старые имена? (y/N): '))):
+        print(tr('Отменено.'))
         return
     ok = skipped = 0
     for row in reversed(rows):
@@ -440,7 +441,7 @@ def run_undo_rename():
         src, dst = os.path.join(folder, new), os.path.join(folder, old)
         if not os.path.exists(src) or os.path.exists(dst):
             skipped += 1
-            print(f'   пропуск: {new} (файла нет или имя {old} уже занято)')
+            print(tr('   пропуск: {0} (файла нет или имя {1} уже занято)').format(new, old))
             continue
         try:
             os.rename(src, dst)
@@ -449,23 +450,23 @@ def run_undo_rename():
             skipped += 1
             print(f'❌ {new}: {e}')
     try:
-        os.rename(p, p[:-4] + '_ОТМЕНЁН.csv')
+        os.rename(p, p[:-4] + tr('_ОТМЕНЁН.csv'))
     except Exception:
         pass
-    print(f'\nВозвращено имён: {ok}' + (f', пропущено: {skipped}' if skipped else ''))
+    print(tr('\nВозвращено имён: {0}').format(ok) + (tr(', пропущено: {0}').format(skipped) if skipped else ''))
 
 
 print('===================================================')
-print('               ФОТО-ИНСТРУМЕНТЫ')
+print(tr('               ФОТО-ИНСТРУМЕНТЫ'))
 print('===================================================')
-print('1 - Конвертировать HEIC/HEIF -> JPG')
-print('2 - Найти и удалить дубликаты фотографий')
-print('3 - Переименовать фото и видео по дате съёмки')
-print('4 - Вернуть старые имена (по журналу переименования)')
+print(tr('1 - Конвертировать HEIC/HEIF -> JPG'))
+print(tr('2 - Найти и удалить дубликаты фотографий'))
+print(tr('3 - Переименовать фото и видео по дате съёмки'))
+print(tr('4 - Вернуть старые имена (по журналу переименования)'))
 print()
 
 try:
-    mode = input('Выберите режим (1-4): ').strip()
+    mode = input(tr('Выберите режим (1-4): ')).strip()
     if mode == '1':
         run_heic_converter()
     elif mode == '2':
@@ -475,8 +476,8 @@ try:
     elif mode == '4':
         run_undo_rename()
     else:
-        print('Неверный выбор.')
+        print(tr('Неверный выбор.'))
 except Exception as main_error:
-    print('\n[КРИТИЧЕСКАЯ ОШИБКА]:', main_error)
+    print(tr('\n[КРИТИЧЕСКАЯ ОШИБКА]:'), main_error)
 
-input('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...')
+input(tr('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...'))

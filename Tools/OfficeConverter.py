@@ -7,6 +7,7 @@ import tempfile
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i18n import tr
 
 # ЗАВИСИМОСТИ ТОЛЬКО ДЛЯ ОФИСНЫХ ФАЙЛОВ (без Whisper/MoviePy!)
 required_libraries = {
@@ -25,13 +26,13 @@ for mod_name, pip_name in required_libraries.items():
 
 if missing_libraries:
     print('===================================================')
-    print('[СИСТЕМА] АВТОМАТИЧЕСКАЯ НАСТРОЙКА PORTABLE-СРЕДЫ')
+    print(tr('[СИСТЕМА] АВТОМАТИЧЕСКАЯ НАСТРОЙКА PORTABLE-СРЕДЫ'))
     print('===================================================')
-    print('Загружаю и настраиваю необходимые компоненты...')
-    print(f'Пакеты к установке: {", ".join(missing_libraries)}')
+    print(tr('Загружаю и настраиваю необходимые компоненты...'))
+    print(tr('Пакеты к установке: {0}').format(", ".join(missing_libraries)))
     print()
 
-    print(f'[ДИАГНОСТИКА] Интерпретатор: {sys.executable}')
+    print(tr('[ДИАГНОСТИКА] Интерпретатор: {0}').format(sys.executable))
     install_candidates = [
         [sys.executable, '-m', 'pip', 'install'],
         ['python', '-m', 'pip', 'install'],
@@ -46,18 +47,18 @@ if missing_libraries:
             break
         except Exception as e:
             last_error = e
-            print(f'[ПОПЫТКА НЕ УДАЛАСЬ] {cmd_prefix[0]}: {e}')
+            print(tr('[ПОПЫТКА НЕ УДАЛАСЬ] {0}: {1}').format(cmd_prefix[0], e))
             continue
 
     if installed_ok:
-        print('\n[СИСТЕМА] Все компоненты успешно интегрированы в окружение!')
-        input('Нажмите Enter, чтобы закрыть окно, и запустите конвертер заново.')
+        print(tr('\n[СИСТЕМА] Все компоненты успешно интегрированы в окружение!'))
+        input(tr('Нажмите Enter, чтобы закрыть окно, и запустите конвертер заново.'))
         sys.exit()
     else:
-        print(f'\n[ОШИБКА АВТОУСТАНОВКИ]: {last_error}')
-        print('Не удалось найти рабочий python.exe для установки библиотек.')
-        print('Попробуйте вручную выполнить в командной строке: python -m pip install ' + ' '.join(missing_libraries))
-        input('Нажмите Enter для выхода...')
+        print(tr('\n[ОШИБКА АВТОУСТАНОВКИ]: {0}').format(last_error))
+        print(tr('Не удалось найти рабочий python.exe для установки библиотек.'))
+        print(tr('Попробуйте вручную выполнить в командной строке: python -m pip install ') + ' '.join(missing_libraries))
+        input(tr('Нажмите Enter для выхода...'))
         sys.exit()
 
 # ===== DOCLING: ПУТИ И ВНУТРЕННИЙ РЕЖИМ ЗАПУСКА (НАЧАЛО) =====
@@ -119,7 +120,7 @@ def _docling_worker_main(argv):
     except Exception as e:
         if not DOCLING_FORMULAS:
             raise
-        print(f'   [Docling] Распознавание формул не сработало ({e}) — повторяю без него.')
+        print(tr('   [Docling] Распознавание формул не сработало ({0}) — повторяю без него.').format(e))
         doc = _convert(False)
     with open(out_md, 'w', encoding='utf-8') as f:
         f.write(doc.export_to_markdown())
@@ -224,7 +225,7 @@ def convert_via_msoffice(legacy_files, work_root):
     try:
         import win32com.client
     except ImportError:
-        print('[MS Office] Модуль pywin32 не установлен (pip install pywin32) — пропускаю.')
+        print(tr('[MS Office] Модуль pywin32 не установлен (pip install pywin32) — пропускаю.'))
         return {}
     out_dir = os.path.join(work_root, 'ms_out')
     in_dir = os.path.join(work_root, 'ms_in')
@@ -265,7 +266,7 @@ def convert_via_msoffice(legacy_files, work_root):
                 if os.path.exists(tmp_out):
                     result[src] = tmp_out
             except Exception as e:
-                print(f'[MS Office] Не удалось конвертировать "{os.path.basename(src)}": {e}')
+                print(tr('[MS Office] Не удалось конвертировать "{0}": {1}').format(os.path.basename(src), e))
     finally:
         for name, app in apps.items():
             try:
@@ -311,10 +312,10 @@ def convert_legacy_files(legacy_files, soffice_path, work_root):
             subprocess.run(cmd, check=True, capture_output=True,
                            timeout=300 + 60 * len(tmp_files))
         except subprocess.TimeoutExpired:
-            print(f'[ОШИБКА] LibreOffice завис при конвертации в {target} (таймаут).')
+            print(tr('[ОШИБКА] LibreOffice завис при конвертации в {0} (таймаут).').format(target))
         except subprocess.CalledProcessError as e:
             err = (e.stderr or b'').decode('utf-8', errors='replace').strip()
-            print(f'[ОШИБКА] LibreOffice завершился с ошибкой при конвертации в {target}: {err}')
+            print(tr('[ОШИБКА] LibreOffice завершился с ошибкой при конвертации в {0}: {1}').format(target, err))
 
     result = {}
     for i, (src, target) in index_to_src.items():
@@ -362,7 +363,7 @@ def ocr_pdf(file_path):
         # бланков с рамками, чем автоматическая сегментация по умолчанию,
         # которая может принять орнамент рамки за отдельный "блок текста")
         page_text = pytesseract.image_to_string(img, lang='rus+eng', config='--psm 6')
-        pages_text.append(f"## Страница {page_num}\n\n{page_text.strip()}")
+        pages_text.append(tr('## Страница {0}\n\n{1}').format(page_num, page_text.strip()))
     doc.close()
     return "\n\n".join(pages_text)
 
@@ -539,17 +540,15 @@ def clean_pdf_markdown(text, pdf_path):
         return text
     non_empty = sum(1 for l in lines if l.strip())
     if non_empty and len(drop) > NOISE_MAX_REMOVED_SHARE * non_empty:
-        print('   [ОЧИСТКА] Пропущена: пришлось бы удалить слишком много строк '
-              f'({len(drop)} из {non_empty}) — текст оставлен как есть.')
+        print(tr('   [ОЧИСТКА] Пропущена: пришлось бы удалить слишком много строк ({0} из {1}) — текст оставлен как есть.').format(len(drop), non_empty))
         return text
     kept = [l for i, l in enumerate(lines) if i not in drop]
     cleaned = re.sub(r'\n{3,}', '\n\n', '\n'.join(kept))
-    print(f'   [ОЧИСТКА] Убрано строк колонтитулов: {len(noise_idx)}, '
-          f'рекламных карточек: {ad_cards}')
+    print(tr('   [ОЧИСТКА] Убрано строк колонтитулов: {0}, рекламных карточек: {1}').format(len(noise_idx), ad_cards))
     for ex in noise_examples:
-        print(f'      колонтитул: {ex}')
+        print(tr('      колонтитул: {0}').format(ex))
     for ex in ad_examples:
-        print(f'      карточка:   {ex}')
+        print(tr('      карточка:   {0}').format(ex))
     return cleaned
 # ===== ОЧИСТКА PDF ОТ МУСОРА (КОНЕЦ) =====
 
@@ -565,15 +564,15 @@ def ensure_docling():
     if os.path.exists(DOCLING_MARKER):
         return True
     print()
-    print('   [Docling] Не установлен — устанавливаю рядом со скриптами (один раз).')
-    print(f'   [Docling] Папка: {DOCLING_LIBS}')
-    print('   [Docling] Нужен интернет и около 2 ГБ места; займёт несколько минут...')
+    print(tr('   [Docling] Не установлен — устанавливаю рядом со скриптами (один раз).'))
+    print(tr('   [Docling] Папка: {0}').format(DOCLING_LIBS))
+    print(tr('   [Docling] Нужен интернет и около 2 ГБ места; займёт несколько минут...'))
     try:
         free_gb = shutil.disk_usage(_TOOLS_DIR).free / 1024 ** 3
     except OSError:
         free_gb = None
     if free_gb is not None and free_gb < DOCLING_MIN_FREE_GB:
-        print(f'   [Docling] Свободно только {free_gb:.1f} ГБ — нужно минимум {DOCLING_MIN_FREE_GB} ГБ.')
+        print(tr('   [Docling] Свободно только {0:.1f} ГБ — нужно минимум {1} ГБ.').format(free_gb, DOCLING_MIN_FREE_GB))
         return False
     os.makedirs(DOCLING_LIBS, exist_ok=True)
     cmd = [sys.executable, '-m', 'pip', 'install', '--upgrade', '--no-cache-dir',
@@ -581,21 +580,19 @@ def ensure_docling():
     try:
         subprocess.run(cmd, check=True)
     except Exception as e:
-        print(f'   [Docling] Установка не удалась: {e}')
-        print(f'   [Docling] Версия Python: {sys.version.split()[0]}. Если пакет не найден, '
-              'возможно, Python слишком старый для Docling.')
-        print('   [Docling] Если ошибка про слишком длинный путь — переместите папку Tools '
-              'ближе к корню диска.')
+        print(tr('   [Docling] Установка не удалась: {0}').format(e))
+        print(tr('   [Docling] Версия Python: {0}. Если пакет не найден, возможно, Python слишком старый для Docling.').format(sys.version.split()[0]))
+        print(tr('   [Docling] Если ошибка про слишком длинный путь — переместите папку Tools ближе к корню диска.'))
         return False
     chk = subprocess.run([sys.executable, os.path.abspath(__file__), '--docling-check'],
                          capture_output=True, text=True, encoding='utf-8', errors='replace')
     if chk.returncode != 0:
-        print('   [Docling] Установлен, но не запускается:')
+        print(tr('   [Docling] Установлен, но не запускается:'))
         print('   ' + (chk.stderr or '').strip()[-700:].replace('\n', '\n   '))
         return False
     with open(DOCLING_MARKER, 'w', encoding='utf-8') as f:
         f.write(chk.stdout.strip())
-    print(f'   [Docling] Установлен (версия {chk.stdout.strip()}).')
+    print(tr('   [Docling] Установлен (версия {0}).').format(chk.stdout.strip()))
     return True
 
 
@@ -644,7 +641,7 @@ def pdf_tables_as_markdown(pdf_path, page_numbers):
                 pass
             if not chunk:
                 chunk.append(page.get_text().strip())
-            parts.append(f'### Страница {p}\n\n' + '\n\n'.join(chunk))
+            parts.append(tr('### Страница {0}\n\n').format(p) + '\n\n'.join(chunk))
         doc.close()
     except Exception:
         return ''
@@ -681,21 +678,20 @@ def convert_pdf_with_docling(pdf_path):
     """PDF -> Markdown через Docling. Возвращает текст или None — тогда
     вызывающий код продолжает обычным способом (MarkItDown / OCR)."""
     if not pdf_has_text_layer(pdf_path):
-        print('   [Docling] Это скан (нет текстового слоя) — использую OCR Tesseract, как в режиме 1.')
+        print(tr('   [Docling] Это скан (нет текстового слоя) — использую OCR Tesseract, как в режиме 1.'))
         return None
     if not ensure_docling():
-        print('   [Docling] Недоступен — продолжаю обычным способом (MarkItDown).')
+        print(tr('   [Docling] Недоступен — продолжаю обычным способом (MarkItDown).'))
         return None
 
     first_run = not os.path.isdir(DOCLING_MODELS) or not os.listdir(DOCLING_MODELS)
     if first_run:
-        print('   [Docling] Первый запуск: скачиваю модели (~0,5 ГБ) в docling_models. Нужен интернет.')
-    print('   [Docling] Идёт разбор страниц — это заметно медленнее обычного режима '
-          '(секунды на страницу). Не закрывайте окно...')
+        print(tr('   [Docling] Первый запуск: скачиваю модели (~0,5 ГБ) в docling_models. Нужен интернет.'))
+    print(tr('   [Docling] Идёт разбор страниц — это заметно медленнее обычного режима (секунды на страницу). Не закрывайте окно...'))
 
     alias = _make_ascii_alias(_TOOLS_DIR)
     if alias:
-        print(f'   [Docling] Путь содержит не-латинские символы — использую временный диск {alias[:2]}')
+        print(tr('   [Docling] Путь содержит не-латинские символы — использую временный диск {0}').format(alias[:2]))
         base_tmp = os.path.join(alias, '_docling_tmp')
         os.makedirs(base_tmp, exist_ok=True)
         tmp = tempfile.mkdtemp(prefix='d_', dir=base_tmp)
@@ -715,11 +711,9 @@ def convert_pdf_with_docling(pdf_path):
         rc = subprocess.run([sys.executable, os.path.abspath(__file__), '--docling-worker',
                              work_pdf, out_md, out_stats], env=env).returncode
         if rc != 0 or not os.path.exists(out_md):
-            print('   [Docling] Не удалось разобрать файл (подробности выше) — '
-                  'продолжаю обычным способом (MarkItDown).')
+            print(tr('   [Docling] Не удалось разобрать файл (подробности выше) — продолжаю обычным способом (MarkItDown).'))
             if first_run:
-                print('   [Docling] Если ошибка про сеть/модели: проверьте интернет и повторите — '
-                      'докачка продолжится.')
+                print(tr('   [Docling] Если ошибка про сеть/модели: проверьте интернет и повторите — докачка продолжится.'))
             return None
         with open(out_md, encoding='utf-8') as f:
             text = f.read()
@@ -739,45 +733,43 @@ def convert_pdf_with_docling(pdf_path):
     found = {int(p) for p in stats.get('tables_by_page', {})}
     missed = [p for p in pdf_table_pages(pdf_path) if p not in found]
     if missed:
-        print(f'   [Docling] ВНИМАНИЕ: на страницах {", ".join(map(str, missed))} другой детектор '
-              'видит таблицы, а Docling — нет. Текст этих страниц добавлен в конец файла.')
+        print(tr('   [Docling] ВНИМАНИЕ: на страницах {0} другой детектор видит таблицы, а Docling — нет. Текст этих страниц добавлен в конец файла.').format(", ".join(map(str, missed))))
         extra = pdf_tables_as_markdown(pdf_path, missed)
         if extra:
             # Добавляется ПОСЛЕ очистки колонтитулов (см. основной цикл)
-            DOCLING_EXTRA = ('\n\n## [Страницы, где Docling мог пропустить таблицы — '
-                             'текст извлечён обычным способом]\n\n' + extra + '\n')
+            DOCLING_EXTRA = (tr('\n\n## [Страницы, где Docling мог пропустить таблицы — текст извлечён обычным способом]\n\n') + extra + '\n')
     return text
 # ===== DOCLING: УСТАНОВКА И КОНВЕРТАЦИЯ (КОНЕЦ) =====
 
 
 print('===================================================')
-print('   ОФИСНЫЙ КОНВЕРТЕР ДОКУМЕНТОВ (БЕЗ MS OFFICE)')
+print(tr('   ОФИСНЫЙ КОНВЕРТЕР ДОКУМЕНТОВ (БЕЗ MS OFFICE)'))
 print('===================================================')
 if TESSERACT_PATH:
-    print(f'[OCR] Найден Tesseract: {TESSERACT_PATH}')
+    print(tr('[OCR] Найден Tesseract: {0}').format(TESSERACT_PATH))
 else:
-    print('[OCR] Tesseract не найден — сканы/фото документов (PDF без текстового')
-    print('слоя) распознаваться не будут. См. инструкцию по установке в чате.')
+    print(tr('[OCR] Tesseract не найден — сканы/фото документов (PDF без текстового'))
+    print(tr('слоя) распознаваться не будут. См. инструкцию по установке в чате.'))
 
 SOFFICE_PATH = find_soffice()
 if SOFFICE_PATH:
-    print(f'[LibreOffice] Найден: {SOFFICE_PATH}')
+    print(tr('[LibreOffice] Найден: {0}').format(SOFFICE_PATH))
 else:
-    print('[LibreOffice] Не найден — старые форматы (.doc, .ppt, .rtf, .odt и др.)')
-    print('прочитать не получится. Положите LibreOfficePortable рядом со скриптами.')
+    print(tr('[LibreOffice] Не найден — старые форматы (.doc, .ppt, .rtf, .odt и др.)'))
+    print(tr('прочитать не получится. Положите LibreOfficePortable рядом со скриптами.'))
 print()
-print('Перетащите сюда ОДИН файл: PDF, DOCX/DOC (Word), XLSX/XLS (Excel),')
+print(tr('Перетащите сюда ОДИН файл: PDF, DOCX/DOC (Word), XLSX/XLS (Excel),'))
 print('PPTX/PPT, RTF, ODT/ODS/ODP, TXT, HTML,')
-print('либо перетащите ПАПКУ — тогда обработаются сразу ВСЕ подходящие')
-print('файлы внутри неё (как раз для пакетной обработки).')
+print(tr('либо перетащите ПАПКУ — тогда обработаются сразу ВСЕ подходящие'))
+print(tr('файлы внутри неё (как раз для пакетной обработки).'))
 print()
 
 work_root = None
 try:
-    user_input = input('ВВОД: ').strip()
+    user_input = input(tr('ВВОД: ')).strip()
     if not user_input:
-        print('Вы ничего не ввели!')
-        input('\nНажмите Enter для выхода...')
+        print(tr('Вы ничего не ввели!'))
+        input(tr('\nНажмите Enter для выхода...'))
         sys.exit()
 
     paths = parse_dragged_paths(user_input)
@@ -786,11 +778,11 @@ try:
     files_to_process, _ = scan_files(paths, office_exts)
 
     if not files_to_process:
-        print('Подходящие файлы (PDF/DOCX/DOC/XLSX/XLS/PPTX/PPT/RTF/ODT/TXT/HTML) не найдены!')
-        input('\nНажмите Enter для выхода...')
+        print(tr('Подходящие файлы (PDF/DOCX/DOC/XLSX/XLS/PPTX/PPT/RTF/ODT/TXT/HTML) не найдены!'))
+        input(tr('\nНажмите Enter для выхода...'))
         sys.exit()
 
-    print(f'\nНайдено файлов для обработки: {len(files_to_process)}\n')
+    print(tr('\nНайдено файлов для обработки: {0}\n').format(len(files_to_process)))
 
     # --- Предварительная конвертация старых форматов через LibreOffice ---
     legacy_files = [f for f in files_to_process
@@ -799,27 +791,26 @@ try:
     if legacy_files:
         work_root = tempfile.mkdtemp(prefix='officeconv_')
         if SOFFICE_PATH:
-            print(f'[КОНВЕРТАЦИЯ] Старых форматов: {len(legacy_files)}. '
-                  f'Конвертирую через LibreOffice (первый запуск может занять 10-30 сек)...')
+            print(tr('[КОНВЕРТАЦИЯ] Старых форматов: {0}. Конвертирую через LibreOffice (первый запуск может занять 10-30 сек)...').format(len(legacy_files)))
             converted_map = convert_legacy_files(legacy_files, SOFFICE_PATH, work_root)
         remaining = [f for f in legacy_files if f not in converted_map]
         if remaining and sys.platform == 'win32':
-            print(f'[КОНВЕРТАЦИЯ] Пробую через установленный MS Office: {len(remaining)} файл(ов)...')
+            print(tr('[КОНВЕРТАЦИЯ] Пробую через установленный MS Office: {0} файл(ов)...').format(len(remaining)))
             converted_map.update(convert_via_msoffice(remaining, work_root))
-        print(f'[КОНВЕРТАЦИЯ] Готово: {len(converted_map)} из {len(legacy_files)}\n')
+        print(tr('[КОНВЕРТАЦИЯ] Готово: {0} из {1}\n').format(len(converted_map), len(legacy_files)))
         if len(converted_map) < len(legacy_files) and not SOFFICE_PATH:
-            print('[!] LibreOffice не найден. Положите LibreOfficePortable рядом со скриптами')
-            print('    (или установите LibreOffice), либо используйте MS Office + pywin32.\n')
+            print(tr('[!] LibreOffice не найден. Положите LibreOfficePortable рядом со скриптами'))
+            print(tr('    (или установите LibreOffice), либо используйте MS Office + pywin32.\n'))
 
     pdf_mode = "1"
     if any(os.path.splitext(f)[1].lower() == '.pdf' for f in files_to_process):
-        print('[ОПЦИЯ] Обнаружены файлы PDF. Выберите действие:')
-        print('1 - Сконвертировать PDF в текст Markdown (.md) для Claude, с автонарезкой больших файлов')
-        print('2 - Безопасное структурное сжатие PDF')
-        print('3 - Сконвертировать PDF в Markdown через Docling: точнее разбирает таблицы и колонки,')
-        print('    но намного медленнее. При первом выборе сам скачает и установит Docling')
-        print('    рядом со скриптами (нужен интернет, ~2 ГБ). Скан-PDF пойдут через OCR как обычно.')
-        pdf_mode = input('Ваш выбор (1, 2 или 3): ').strip()
+        print(tr('[ОПЦИЯ] Обнаружены файлы PDF. Выберите действие:'))
+        print(tr('1 - Сконвертировать PDF в текст Markdown (.md) для Claude, с автонарезкой больших файлов'))
+        print(tr('2 - Безопасное структурное сжатие PDF'))
+        print(tr('3 - Сконвертировать PDF в Markdown через Docling: точнее разбирает таблицы и колонки,'))
+        print(tr('    но намного медленнее. При первом выборе сам скачает и установит Docling'))
+        print(tr('    рядом со скриптами (нужен интернет, ~2 ГБ). Скан-PDF пойдут через OCR как обычно.'))
+        pdf_mode = input(tr('Ваш выбор (1, 2 или 3): ')).strip()
         print()
 
     md_engine = MarkItDown()
@@ -833,7 +824,7 @@ try:
         clean_ext = pure_ext.lower()
 
         print('-' * 50)
-        print(f'Обработка: {file_basename}')
+        print(tr('Обработка: {0}').format(file_basename))
         print('-' * 50)
 
         # Файл, который реально читаем: для старых форматов — сконвертированная копия
@@ -846,15 +837,15 @@ try:
                 source_path = file_path
             else:
                 if SOFFICE_PATH:
-                    print(f'[ОШИБКА] LibreOffice не смог сконвертировать "{file_basename}" — пропускаю.')
+                    print(tr('[ОШИБКА] LibreOffice не смог сконвертировать "{0}" — пропускаю.').format(file_basename))
                 else:
-                    print(f'[ПРОПУСК] Для "{file_basename}" нужен LibreOfficePortable — он не найден.')
+                    print(tr('[ПРОПУСК] Для "{0}" нужен LibreOfficePortable — он не найден.').format(file_basename))
                 fail_count += 1
                 print()
                 continue
 
         if clean_ext == '.pdf' and pdf_mode == "2":
-            final_pdf = os.path.join(file_dir, pure_name + '_сжатый.pdf')
+            final_pdf = os.path.join(file_dir, pure_name + tr('_сжатый.pdf'))
             try:
                 reader = PdfReader(file_path)
                 writer = PdfWriter()
@@ -863,9 +854,9 @@ try:
                     new_page.compress_content_streams()
                 with open(final_pdf, 'wb') as f:
                     writer.write(f)
-                print(f'Успешно! Сжатый файл сохранен как: "{pure_name}_сжатый.pdf"')
+                print(tr('Успешно! Сжатый файл сохранен как: "{0}"').format(os.path.basename(final_pdf)))
             except Exception as e:
-                print(f'Ошибка при сжатии PDF {pure_name}: {e}')
+                print(tr('Ошибка при сжатии PDF {0}: {1}').format(pure_name, e))
         else:
             try:
                 extracted = None
@@ -878,49 +869,49 @@ try:
                     result = md_engine.convert(source_path)
                     extracted = result.text_content or ''
                 if clean_ext == '.pdf' and len(extracted.strip()) < 20:
-                    print(f'[ВНИМАНИЕ] Из файла "{file_basename}" не удалось извлечь текст обычным способом —')
-                    print('похоже, это скан/фото документа (нет текстового слоя в PDF).')
+                    print(tr('[ВНИМАНИЕ] Из файла "{0}" не удалось извлечь текст обычным способом —').format(file_basename))
+                    print(tr('похоже, это скан/фото документа (нет текстового слоя в PDF).'))
                     ocr_result = ocr_pdf(file_path)
                     if ocr_result and len(ocr_result.strip()) >= 20:
-                        print('Распознаю через OCR (Tesseract)...')
+                        print(tr('Распознаю через OCR (Tesseract)...'))
                         split_text_with_overlap(ocr_result, file_dir, pure_name + '_OCR')
                     elif TESSERACT_PATH:
-                        print('OCR запущен, но текст распознать не удалось (слишком низкое качество скана?).')
+                        print(tr('OCR запущен, но текст распознать не удалось (слишком низкое качество скана?).'))
                     else:
-                        print('Tesseract не найден — распознавание сканов недоступно.')
+                        print(tr('Tesseract не найден — распознавание сканов недоступно.'))
                 else:
                     if clean_ext == '.pdf' and CLEAN_PDF_NOISE:
                         try:
                             extracted = clean_pdf_markdown(extracted, file_path)
                         except Exception as clean_err:
-                            print(f'   [ОЧИСТКА] Пропущена из-за ошибки: {clean_err}')
+                            print(tr('   [ОЧИСТКА] Пропущена из-за ошибки: {0}').format(clean_err))
                     if out_name.endswith('_Docling') and DOCLING_EXTRA:
                         extracted += DOCLING_EXTRA
                     # Имя итогового .md берём от ИСХОДНОГО файла, а не от временной копии
                     split_text_with_overlap(extracted, file_dir, out_name)
                     ok_count += 1
             except PermissionError:
-                print(f'[ОШИБКА ДОСТУПА] Файл "{file_basename}" сейчас занят другой программой')
-                print('(скорее всего, открыт в Excel/Word) — закройте его и попробуйте снова.')
-                print('Если файл в OneDrive — проверьте, что он полностью скачан на диск')
-                print('(не отображается облачком в Проводнике).')
+                print(tr('[ОШИБКА ДОСТУПА] Файл "{0}" сейчас занят другой программой').format(file_basename))
+                print(tr('(скорее всего, открыт в Excel/Word) — закройте его и попробуйте снова.'))
+                print(tr('Если файл в OneDrive — проверьте, что он полностью скачан на диск'))
+                print(tr('(не отображается облачком в Проводнике).'))
             except Exception as e:
                 fail_count += 1
-                print(f'Ошибка конвертации документа {pure_name}: {e}')
+                print(tr('Ошибка конвертации документа {0}: {1}').format(pure_name, e))
         print()
 
     print('===================================================')
     if fail_count == 0:
-        print('ОТЛИЧНО! Все доступные файлы успешно обработаны.')
+        print(tr('ОТЛИЧНО! Все доступные файлы успешно обработаны.'))
     else:
-        print(f'ГОТОВО С ЗАМЕЧАНИЯМИ: успешно {ok_count}, пропущено/с ошибкой {fail_count}.')
+        print(tr('ГОТОВО С ЗАМЕЧАНИЯМИ: успешно {0}, пропущено/с ошибкой {1}.').format(ok_count, fail_count))
     print('===================================================')
 
 except Exception as main_error:
-    print('\n[КРИТИЧЕСКАЯ ОШИБКА]:', main_error)
+    print(tr('\n[КРИТИЧЕСКАЯ ОШИБКА]:'), main_error)
 
 finally:
     if work_root and os.path.isdir(work_root):
         shutil.rmtree(work_root, ignore_errors=True)
 
-input('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...')
+input(tr('\nРабота завершена. Нажмите Enter, чтобы закрыть окно...'))

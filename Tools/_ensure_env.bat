@@ -9,12 +9,15 @@ rem для постоянной установки.
 
 if exist "%~dp0ai_env\python.exe" exit /b 0
 
+rem Тексты на языке интерфейса (если утилиту запустили не из Launcher.bat)
+if not defined L_ENV_TITLE if exist "%~dp0_lang.bat" call "%~dp0_lang.bat"
+
 echo ===================================================
-echo   ПЕРВЫЙ ЗАПУСК: ПОЛНОСТЬЮ АВТОНОМНАЯ СРЕДА PYTHON
+echo   %L_ENV_TITLE%
 echo ===================================================
-echo Скачиваю портативный Python (~11 МБ), который не зависит от того,
-echo что установлено на этом компьютере. Интернет нужен только сейчас,
-echo один раз — дальше среда работает полностью автономно.
+echo %L_ENV_1%
+echo %L_ENV_2%
+echo %L_ENV_3%
 echo.
 
 set "PYVER=3.11.9"
@@ -24,7 +27,7 @@ set "ENVDIR=%~dp0ai_env"
 
 powershell -NoProfile -Command "try { Invoke-WebRequest -Uri '%PYURL%' -OutFile '%TEMP%\%PYZIP%' -UseBasicParsing } catch { exit 1 }"
 if errorlevel 1 (
-    echo [ОШИБКА] Не удалось скачать Python. Проверьте интернет-соединение.
+    echo %L_ENV_ERR_PY%
     pause
     exit /b 1
 )
@@ -34,7 +37,7 @@ powershell -NoProfile -Command "Expand-Archive -Path '%TEMP%\%PYZIP%' -Destinati
 del "%TEMP%\%PYZIP%" 2>nul
 
 if not exist "%ENVDIR%\python.exe" (
-    echo [ОШИБКА] Не удалось распаковать Python.
+    echo %L_ENV_ERR_UNZIP%
     pause
     exit /b 1
 )
@@ -45,10 +48,10 @@ for %%f in ("%ENVDIR%\python*._pth") do (
     powershell -NoProfile -Command "(Get-Content '%%f') -replace '#import site','import site' | Set-Content '%%f'"
 )
 
-echo Скачиваю и устанавливаю pip внутрь автономной среды...
+echo %L_ENV_PIP%
 powershell -NoProfile -Command "try { Invoke-WebRequest -Uri 'https://bootstrap.pypa.io/get-pip.py' -OutFile '%TEMP%\get-pip.py' -UseBasicParsing } catch { exit 1 }"
 if errorlevel 1 (
-    echo [ОШИБКА] Не удалось скачать get-pip.py.
+    echo %L_ENV_ERR_GETPIP%
     pause
     exit /b 1
 )
@@ -56,14 +59,14 @@ if errorlevel 1 (
 del "%TEMP%\get-pip.py" 2>nul
 
 if not exist "%ENVDIR%\Scripts\pip.exe" (
-    echo [ОШИБКА] pip не установился корректно.
+    echo %L_ENV_ERR_PIP%
     pause
     exit /b 1
 )
 
 echo.
-echo Готово! Автономная среда создана в папке ai_env.
-echo Она не зависит от Python на этом компьютере — можно свободно
-echo копировать всю папку на другую флешку или на другой компьютер.
+echo %L_ENV_DONE1%
+echo %L_ENV_DONE2%
+echo %L_ENV_DONE3%
 echo.
 exit /b 0

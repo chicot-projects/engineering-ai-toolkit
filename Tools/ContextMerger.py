@@ -4,12 +4,13 @@ import warnings
 
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from i18n import tr
 from core_paths import parse_dragged_paths, scan_files
 
-print('===================================================\n     СБОРЩИК СУПЕР-ТОМОВ ДЛЯ CLAUDE PROJECTS\n===================================================\nПеретащите сюда ОДНУ ПАПКУ с текстовыми файлами нормативов (.md / .txt),\nчтобы упаковать их в плотные Тома под лимиты проектов.\n')
+print(tr('===================================================\n     СБОРЩИК СУПЕР-ТОМОВ ДЛЯ CLAUDE PROJECTS\n===================================================\nПеретащите сюда ОДНУ ПАПКУ с текстовыми файлами нормативов (.md / .txt),\nчтобы упаковать их в плотные Тома под лимиты проектов.\n'))
 
 try:
-    user_input = input('ВВОД ПАПКИ: ').strip()
+    user_input = input(tr('ВВОД ПАПКИ: ')).strip()
     if not user_input:
         sys.exit()
 
@@ -20,12 +21,12 @@ try:
     files_to_merge, target_dir = scan_files(paths, ('.md', '.txt'), recursive=True)
 
     if not files_to_merge:
-        print('Текстовые файлы для сборки не найдены!')
+        print(tr('Текстовые файлы для сборки не найдены!'))
         input('Enter...')
         sys.exit()
 
     files_to_merge.sort()
-    print(f'Найдено файлов для упаковки: {len(files_to_merge)}')
+    print(tr('Найдено файлов для упаковки: {0}').format(len(files_to_merge)))
 
     MAX_TOM_SIZE = 350000
     OVERLAP_SIZE = 1500
@@ -42,25 +43,25 @@ try:
             doc_xml = f"<document name=\"{f_name}\">\n{file_content}\n</document>\n\n"
 
             if len(current_tom_text) + len(doc_xml) > MAX_TOM_SIZE and current_tom_text:
-                tom_file_name = f"_ИНЖЕНЕРНЫЙ_ТОМ_{tom_counter}.md"
+                tom_file_name = tr('_ИНЖЕНЕРНЫЙ_ТОМ_{0}.md').format(tom_counter)
                 with open(os.path.join(target_dir, tom_file_name), 'w', encoding='utf-8-sig') as f_out:
                     f_out.write(current_tom_text)
-                print(f"✓ Создан плотный: '{tom_file_name}' ({len(current_tom_text)} симв.)")
+                print(tr("✓ Создан плотный: '{0}' ({1} симв.)").format(tom_file_name, len(current_tom_text)))
 
                 current_tom_text = current_tom_text[-OVERLAP_SIZE:] + doc_xml
                 tom_counter += 1
             else:
                 current_tom_text += doc_xml
         except Exception as e:
-            print(f"Ошибка чтения файла {f_name}: {e}")
+            print(tr('Ошибка чтения файла {0}: {1}').format(f_name, e))
 
     if current_tom_text:
-        tom_file_name = f"_ИНЖЕНЕРНЫЙ_ТОМ_{tom_counter}.md"
+        tom_file_name = tr('_ИНЖЕНЕРНЫЙ_ТОМ_{0}.md').format(tom_counter)
         with open(os.path.join(target_dir, tom_file_name), 'w', encoding='utf-8-sig') as f_out:
             f_out.write(current_tom_text)
-        print(f"✓ Создан финальный: '{tom_file_name}' ({len(current_tom_text)} симв.)")
+        print(tr("✓ Создан финальный: '{0}' ({1} симв.)").format(tom_file_name, len(current_tom_text)))
 
-    print('\n===================================================\nУСПЕШНО! Все нормативы упакованы в Супер-Тома.\n===================================================')
+    print(tr('\n===================================================\nУСПЕШНО! Все нормативы упакованы в Супер-Тома.\n==================================================='))
 except Exception as main_error:
-    print('\n[КРИТИЧЕСКАЯ ОШИБКА СБОРЩИКА]:', main_error)
-input('\nНажмите Enter, чтобы закрыть окно...')
+    print(tr('\n[КРИТИЧЕСКАЯ ОШИБКА СБОРЩИКА]:'), main_error)
+input(tr('\nНажмите Enter, чтобы закрыть окно...'))

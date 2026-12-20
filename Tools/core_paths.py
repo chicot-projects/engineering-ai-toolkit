@@ -4,6 +4,8 @@ core_paths.py — общий модуль экосистемы AI-инструм
 Импортируется всеми остальными утилитами вместо копирования одного и того
 же кода в каждый файл — один баг чинится в одном месте, а не в семи.
 """
+import os as _os, sys as _sys; _sys.path.insert(0, _os.path.dirname(_os.path.abspath(__file__)))
+from i18n import tr
 import os
 
 # Служебные папки, которые никогда не нужно сканировать при обходе с подпапками
@@ -29,7 +31,7 @@ def parse_time_to_seconds(time_str):
     elif len(parts) == 3:
         return parts[0] * 3600 + parts[1] * 60 + parts[2]
     else:
-        raise ValueError(f'Не удалось разобрать время: "{time_str}"')
+        raise ValueError(tr('Не удалось разобрать время: "{0}"').format(time_str))
 
 
 def parse_dragged_paths(user_input):
@@ -110,10 +112,10 @@ def split_text_with_overlap(text, target_dir, base_name, max_size=400000, overla
         out_path = os.path.join(target_dir, base_name + '.md')
         with open(out_path, 'w', encoding='utf-8-sig') as f:
             f.write(text)
-        print(f'Успешно! Сохранено в: "{base_name}.md"')
+        print(tr('Успешно! Сохранено в: "{0}.md"').format(base_name))
         return
 
-    print(f'   [НАРЕЗЧИК] Большой объём ({len(text)} симв.). Режу на части для Claude...')
+    print(tr('   [НАРЕЗЧИК] Большой объём ({0} симв.). Режу на части для Claude...').format(len(text)))
     start, part = 0, 1
     text_len = len(text)
     while start < text_len:
@@ -124,13 +126,13 @@ def split_text_with_overlap(text, target_dir, base_name, max_size=400000, overla
             if break_point != -1:
                 end = (end - 2000) + break_point + 1
         part_text = text[start:end]
-        header = f"## [ВНИМАНИЕ CLAUDE: ЧАСТЬ {part} ДОКУМЕНТА {base_name}]\n"
+        header = tr('## [ВНИМАНИЕ CLAUDE: ЧАСТЬ {0} ДОКУМЕНТА {1}]\n').format(part, base_name)
         if start > 0:
-            header += "*(Предыдущий фрагмент продублирован на стыке контекста)*\n\n"
-        out_path = os.path.join(target_dir, f"{base_name}_Часть_{part}.md")
+            header += tr('*(Предыдущий фрагмент продублирован на стыке контекста)*\n\n')
+        out_path = os.path.join(target_dir, tr('{0}_Часть_{1}.md').format(base_name, part))
         with open(out_path, 'w', encoding='utf-8-sig') as f:
             f.write(header + part_text)
-        print(f'   -> Создана часть {part} ({len(part_text)} симв.)')
+        print(tr('   -> Создана часть {0} ({1} симв.)').format(part, len(part_text)))
         if end >= text_len:
             break
         start, part = end - overlap, part + 1
