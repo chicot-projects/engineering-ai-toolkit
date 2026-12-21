@@ -1432,14 +1432,6 @@ STRINGS = {
   "fr": "\n[SYSTEM] Tous les composants ont été intégrés avec succès dans l'environnement !",
   "zh": "\n[SYSTEM] 所有组件已成功集成到运行环境中！"
  },
- "Нажмите Enter, чтобы закрыть окно, и запустите утилиту заново.": {
-  "en": "Press Enter to close this window, then restart the utility.",
-  "de": "Drücken Sie Enter, um das Fenster zu schließen, und starten Sie das Dienstprogramm neu.",
-  "es": "Presione Enter para cerrar la ventana y ejecute la utilidad de nuevo.",
-  "it": "Premi Invio per chiudere la finestra e riavvia l'utilità.",
-  "fr": "Appuyez sur Entrée pour fermer la fenêtre, puis relancez l'utilitaire.",
-  "zh": "按 Enter 键关闭窗口，然后重新启动该工具。"
- },
  "Не удалось найти рабочий python.exe для установки библиотек.": {
   "en": "Failed to find a working python.exe to install libraries.",
   "de": "Keine funktionsfähige python.exe zur Bibliotheksinstallation gefunden.",
@@ -2144,46 +2136,6 @@ STRINGS = {
   "fr": "   [Docling] Analyse des pages — c'est nettement plus lent que le mode normal (secondes par page). Ne fermez pas la fenêtre...",
   "zh": "   [Docling] 正在解析页面 — 这明显慢于常规模式（每页需几秒）。请勿关闭窗口..."
  },
- "[OCR] Tesseract не найден — сканы/фото документов (PDF без текстового": {
-  "en": "[OCR] Tesseract not found — document scans/photos (PDF without text",
-  "de": "[OCR] Tesseract nicht gefunden — Dokument-Scans/Fotos (PDF ohne Text-",
-  "es": "[OCR] Tesseract no encontrado: escaneos/fotos de documentos (PDF sin capa",
-  "it": "[OCR] Tesseract non trovato — scansioni/foto di documenti (PDF senza livello",
-  "fr": "[OCR] Tesseract non trouvé — scannés/photos de documents (PDF sans couche",
-  "zh": "[OCR] 未找到 Tesseract — 文档扫描件/照片（无文本层的"
- },
- "слоя) распознаваться не будут. См. инструкцию по установке в чате.": {
-  "en": "layer) will not be recognized. See installation instructions in chat.",
-  "de": "schicht) werden nicht erkannt. Siehe Installationsanleitung im Chat.",
-  "es": "de texto) no se reconocerán. Consulte la instrucción de instalación en el chat.",
-  "it": "di testo) non verranno riconosciuti. Vedere le istruzioni di installazione in chat.",
-  "fr": "texte) ne seront pas reconnus. Voir les instructions d'installation dans le chat.",
-  "zh": "PDF）将无法被识别。请参阅聊天中的安装说明。"
- },
- "[LibreOffice] Не найден — старые форматы (.doc, .ppt, .rtf, .odt и др.)": {
-  "en": "[LibreOffice] Not found — legacy formats (.doc, .ppt, .rtf, .odt, etc.)",
-  "de": "[LibreOffice] Nicht gefunden — alte Formate (.doc, .ppt, .rtf, .odt usw.)",
-  "es": "[LibreOffice] No encontrado: los formatos antiguos (.doc, .ppt, .rtf, .odt, etc.)",
-  "it": "[LibreOffice] Non trovato — i vecchi formati (.doc, .ppt, .rtf, .odt, ecc.)",
-  "fr": "[LibreOffice] Non trouvé — les anciens formats (.doc, .ppt, .rtf, .odt, etc.)",
-  "zh": "[LibreOffice] 未找到 — 旧格式（.doc、.ppt、.rtf、.odt 等）"
- },
- "прочитать не получится. Положите LibreOfficePortable рядом со скриптами.": {
-  "en": "cannot be read. Place LibreOfficePortable next to the scripts.",
-  "de": "können nicht gelesen werden. Legen Sie LibreOfficePortable neben die Skripte.",
-  "es": "no se podrán leer. Coloque LibreOfficePortable junto a los scripts.",
-  "it": "non potranno essere letti. Metti LibreOfficePortable accanto agli script.",
-  "fr": "ne pourront pas être lus. Placez LibreOfficePortable à côté des scripts.",
-  "zh": "无法读取。请将 LibreOfficePortable 放置在脚本旁。"
- },
- "Нажмите Enter, чтобы закрыть окно, и запустите конвертер заново.": {
-  "en": "Press Enter to close the window, then restart the converter.",
-  "de": "Drücken Sie Enter, um das Fenster zu schließen, und starten Sie den Konverter neu.",
-  "es": "Presione Enter para cerrar la ventana y vuelva a ejecutar el convertidor.",
-  "it": "Premi Enter per chiudere la finestra e riavvia il convertitore.",
-  "fr": "Appuyez sur Enter pour fermer la fenêtre et relancez le convertisseur.",
-  "zh": "按 Enter 关闭窗口，然后重新启动转换器。"
- },
  "   [Docling] Установлен, но не запускается:": {
   "en": "   [Docling] Installed, but fails to start:",
   "de": "   [Docling] Installiert, startet aber nicht:",
@@ -2335,22 +2287,6 @@ STRINGS = {
   "it": "[LibreOffice] Trovato: {0}",
   "fr": "[LibreOffice] Trouvé : {0}",
   "zh": "[LibreOffice] 已找到：{0}"
- },
- "[!] LibreOffice не найден. Положите LibreOfficePortable рядом со скриптами": {
-  "en": "[!] LibreOffice not found. Place LibreOfficePortable next to the scripts",
-  "de": "[!] LibreOffice nicht gefunden. Legen Sie LibreOfficePortable neben die Skripte",
-  "es": "[!] LibreOffice no encontrado. Coloque LibreOfficePortable junto a los scripts",
-  "it": "[!] LibreOffice non trovato. Metti LibreOfficePortable accanto agli script",
-  "fr": "[!] LibreOffice non trouvé. Placez LibreOfficePortable à côté des scripts",
-  "zh": "[!] 未找到 LibreOffice。请将 LibreOfficePortable 放置在脚本旁"
- },
- "    (или установите LibreOffice), либо используйте MS Office + pywin32.\n": {
-  "en": "    (or install LibreOffice), or use MS Office + pywin32.\n",
-  "de": "    (oder installieren Sie LibreOffice) oder verwenden Sie MS Office + pywin32.\n",
-  "es": "    (o instale LibreOffice), o use MS Office + pywin32.\n",
-  "it": "    (o installa LibreOffice), oppure usa MS Office + pywin32.\n",
-  "fr": "    (ou installez LibreOffice), ou utilisez MS Office + pywin32.\n",
-  "zh": "    （或安装 LibreOffice），或者使用 MS Office + pywin32。\n"
  },
  "## Страница {0}\n\n{1}": {
   "en": "## Page {0}\n\n{1}",
@@ -2592,14 +2528,6 @@ STRINGS = {
   "fr": "OCR démarré, mais impossible de reconnaître le texte (qualité de scan trop basse ?).",
   "zh": "OCR 已启动，但未能识别文本（扫描件质量太低？）。"
  },
- "Tesseract не найден — распознавание сканов недоступно.": {
-  "en": "Tesseract not found — scan recognition unavailable.",
-  "de": "Tesseract nicht gefunden — Scan-Erkennung nicht verfügbar.",
-  "es": "Tesseract no encontrado: el reconocimiento de escaneos no está disponible.",
-  "it": "Tesseract non trovato — riconoscimento scansioni non disponibile.",
-  "fr": "Tesseract non trouvé — reconnaissance des scans indisponible.",
-  "zh": "未找到 Tesseract — 无法识别扫描件。"
- },
  "[ОШИБКА ДОСТУПА] Файл \"{0}\" сейчас занят другой программой": {
   "en": "[ACCESS ERROR] File \"{0}\" is currently in use by another program",
   "de": "[ZUGRIFFSFEHLER] Datei \"{0}\" wird derzeit von einem anderen Programm verwendet",
@@ -2623,14 +2551,6 @@ STRINGS = {
   "it": "[ERRORE] LibreOffice non è riuscito a convertire \"{0}\" — salto.",
   "fr": "[ERREUR] LibreOffice n'a pas pu convertir \"{0}\" — ignoré.",
   "zh": "[错误] LibreOffice 无法转换 \"{0}\" — 已跳过。"
- },
- "[ПРОПУСК] Для \"{0}\" нужен LibreOfficePortable — он не найден.": {
-  "en": "[SKIP] \"{0}\" requires LibreOfficePortable — not found.",
-  "de": "[ÜBERSPRINGEN] Für \"{0}\" wird LibreOfficePortable benötigt — nicht gefunden.",
-  "es": "[OMITIR] Para \"{0}\" se requiere LibreOfficePortable — no encontrado.",
-  "it": "[SALTATO] Per \"{0}\" è necessario LibreOfficePortable — non trovato.",
-  "fr": "[IGNORÉ] Pour \"{0}\", LibreOfficePortable est requis — non trouvé.",
-  "zh": "[跳过] \"{0}\" 需要 LibreOfficePortable — 未找到。"
  },
  "   [ОЧИСТКА] Пропущена из-за ошибки: {0}": {
   "en": "   [CLEANUP] Skipped due to error: {0}",
@@ -2671,30 +2591,6 @@ STRINGS = {
   "it": "[MOTORE] LibreOffice non trovato, verrà utilizzato Microsoft Office (COM)",
   "fr": "[MOTEUR] LibreOffice non trouvé, utilisation de Microsoft Office (COM)",
   "zh": "[引擎] 未找到 LibreOffice，将使用 Microsoft Office (COM)"
- },
- "[ВНИМАНИЕ] Не найден ни LibreOffice, ни Microsoft Office!": {
-  "en": "[WARNING] Neither LibreOffice nor Microsoft Office was found!",
-  "de": "[WARNUNG] Weder LibreOffice noch Microsoft Office wurde gefunden!",
-  "es": "[ADVERTENCIA] ¡No se encontró ni LibreOffice ni Microsoft Office!",
-  "it": "[ATTENZIONE] Né LibreOffice né Microsoft Office sono stati trovati!",
-  "fr": "[ATTENTION] Ni LibreOffice ni Microsoft Office n'ont été trouvés !",
-  "zh": "[警告] 未找到 LibreOffice 或 Microsoft Office！"
- },
- "Конвертация Word/Excel/PowerPoint работать не будет — только PDF и картинки.": {
-  "en": "Word/Excel/PowerPoint conversion will not work — only PDF and images.",
-  "de": "Konvertierung von Word/Excel/PowerPoint funktioniert nicht — nur PDF und Bilder.",
-  "es": "La conversión de Word/Excel/PowerPoint no funcionará — solo PDF e imágenes.",
-  "it": "La conversione di Word/Excel/PowerPoint non funzionerà — solo PDF e immagini.",
-  "fr": "La conversion Word/Excel/PowerPoint ne fonctionnera pas — uniquement PDF et images.",
-  "zh": "Word/Excel/PowerPoint 转换不可用 — 仅支持 PDF 和图片。"
- },
- "Как это исправить: скачайте LibreOffice Portable с portableapps.com": {
-  "en": "How to fix this: download LibreOffice Portable from portableapps.com",
-  "de": "So beheben Sie das: Laden Sie LibreOffice Portable von portableapps.com herunter",
-  "es": "Cómo solucionarlo: descargue LibreOffice Portable de portableapps.com",
-  "it": "Come risolvere: scarica LibreOffice Portable da portableapps.com",
-  "fr": "Comment corriger cela : téléchargez LibreOffice Portable depuis portableapps.com",
-  "zh": "解决方法：从 portableapps.com 下载 LibreOffice Portable"
  },
  "Файлы не найдены!": {
   "en": "Files not found!",
@@ -3543,5 +3439,253 @@ STRINGS = {
   "it": "[ERRORE] Impossibile scaricare l'aggiornamento: {0}",
   "fr": "[ERREUR] Impossible de télécharger la mise à jour : {0}",
   "zh": "[错误] 无法下载更新：{0}"
+ },
+ "\n   Загрузка прервана.": {
+  "en": "\n   Download cancelled.",
+  "de": "\n   Download abgebrochen.",
+  "es": "\n   Descarga interrumpida.",
+  "it": "\n   Download interrotto.",
+  "fr": "\n   Téléchargement interrompu.",
+  "zh": "\n   下载已中断。"
+ },
+ "\r   Скачано {0} из {1} МБ": {
+  "en": "\r   Downloaded {0} of {1} MB",
+  "de": "\r   {0} von {1} MB heruntergeladen",
+  "es": "\r   Descargados {0} de {1} MB",
+  "it": "\r   Scaricati {0} di {1} MB",
+  "fr": "\r   {0} Mo téléchargés sur {1}",
+  "zh": "\r   已下载 {0} / {1} MB"
+ },
+ "   [ОШИБКА] {0}: {1}": {
+  "en": "   [ERROR] {0}: {1}",
+  "de": "   [FEHLER] {0}: {1}",
+  "es": "   [ERROR] {0}: {1}",
+  "it": "   [ERRORE] {0}: {1}",
+  "fr": "   [ERREUR] {0} : {1}",
+  "zh": "   [错误] {0}：{1}"
+ },
+ "   Готово: {0}": {
+  "en": "   Done: {0}",
+  "de": "   Fertig: {0}",
+  "es": "   Listo: {0}",
+  "it": "   Fatto: {0}",
+  "fr": "   Terminé : {0}",
+  "zh": "   完成：{0}"
+ },
+ "   Проверьте интернет и попробуйте ещё раз: запустите утилиту снова.": {
+  "en": "   Check your internet connection and try again: restart the tool.",
+  "de": "   Prüfen Sie die Internetverbindung und starten Sie das Werkzeug erneut.",
+  "es": "   Compruebe la conexión a Internet e inténtelo de nuevo: reinicie la herramienta.",
+  "it": "   Controlli la connessione a Internet e riprovi: riavvii lo strumento.",
+  "fr": "   Vérifiez la connexion Internet et réessayez : relancez l'outil.",
+  "zh": "   请检查网络连接，然后重新启动工具再试一次。"
+ },
+ "   Распаковываю, это займёт несколько минут. Не закрывайте окно...": {
+  "en": "   Unpacking, this takes a few minutes. Do not close the window...",
+  "de": "   Wird entpackt, das dauert einige Minuten. Fenster nicht schließen...",
+  "es": "   Descomprimiendo, tardará unos minutos. No cierre la ventana...",
+  "it": "   Estrazione in corso, richiede qualche minuto. Non chiuda la finestra...",
+  "fr": "   Décompression en cours, cela prend quelques minutes. Ne fermez pas la fenêtre...",
+  "zh": "   正在解压，需要几分钟。请不要关闭窗口..."
+ },
+ "   Распаковываю...": {
+  "en": "   Unpacking...",
+  "de": "   Wird entpackt...",
+  "es": "   Descomprimiendo...",
+  "it": "   Estrazione in corso...",
+  "fr": "   Décompression...",
+  "zh": "   正在解压..."
+ },
+ "   Скачиваю {0} с официального сайта...": {
+  "en": "   Downloading {0} from the official site...",
+  "de": "   {0} wird von der offiziellen Website heruntergeladen...",
+  "es": "   Descargando {0} del sitio oficial...",
+  "it": "   Scarico {0} dal sito ufficiale...",
+  "fr": "   Téléchargement de {0} depuis le site officiel...",
+  "zh": "   正在从官方网站下载 {0}..."
+ },
+ "[!] Без LibreOffice эти файлы прочитать не получилось. Запустите ещё раз и согласитесь на загрузку.\n": {
+  "en": "[!] These files could not be read without LibreOffice. Run the tool again and accept the download.\n",
+  "de": "[!] Ohne LibreOffice konnten diese Dateien nicht gelesen werden. Starten Sie erneut und stimmen Sie dem Download zu.\n",
+  "es": "[!] No se pudieron leer estos archivos sin LibreOffice. Ejecute de nuevo y acepte la descarga.\n",
+  "it": "[!] Senza LibreOffice non è stato possibile leggere questi file. Riavvii e accetti il download.\n",
+  "fr": "[!] Ces fichiers n'ont pas pu être lus sans LibreOffice. Relancez et acceptez le téléchargement.\n",
+  "zh": "[!] 没有 LibreOffice，无法读取这些文件。请重新运行并同意下载。\n"
+ },
+ "[LibreOffice] Пока нет: если попадётся старый формат (.doc, .ppt, .rtf, .odt), предложу скачать.": {
+  "en": "[LibreOffice] Not here yet: if an old format turns up (.doc, .ppt, .rtf, .odt), I will offer to download it.",
+  "de": "[LibreOffice] Noch nicht vorhanden: Bei alten Formaten (.doc, .ppt, .rtf, .odt) biete ich den Download an.",
+  "es": "[LibreOffice] Aún no está: si aparece un formato antiguo (.doc, .ppt, .rtf, .odt), ofreceré descargarlo.",
+  "it": "[LibreOffice] Non ancora presente: se trovo un formato vecchio (.doc, .ppt, .rtf, .odt), proporrò di scaricarlo.",
+  "fr": "[LibreOffice] Pas encore présent : si un ancien format apparaît (.doc, .ppt, .rtf, .odt), je proposerai de le télécharger.",
+  "zh": "[LibreOffice] 尚未安装：如遇到旧格式（.doc、.ppt、.rtf、.odt），会提示下载。"
+ },
+ "[OCR] Tesseract пока нет: если попадётся скан, предложу скачать.": {
+  "en": "[OCR] Tesseract is not here yet: if a scan turns up, I will offer to download it.",
+  "de": "[OCR] Tesseract noch nicht vorhanden: Bei einem Scan biete ich den Download an.",
+  "es": "[OCR] Tesseract aún no está: si aparece un escaneo, ofreceré descargarlo.",
+  "it": "[OCR] Tesseract non ancora presente: se trovo una scansione, proporrò di scaricarlo.",
+  "fr": "[OCR] Tesseract pas encore présent : si un scan apparaît, je proposerai de le télécharger.",
+  "zh": "[OCR] 尚无 Tesseract：如遇到扫描件，会提示下载。"
+ },
+ "[ДВИЖОК] LibreOffice пока нет: для Word, Excel и PowerPoint предложу скачать.": {
+  "en": "[ENGINE] LibreOffice is not here yet: I will offer to download it for Word, Excel and PowerPoint.",
+  "de": "[ENGINE] LibreOffice noch nicht vorhanden: Für Word, Excel und PowerPoint biete ich den Download an.",
+  "es": "[MOTOR] LibreOffice aún no está: ofreceré descargarlo para Word, Excel y PowerPoint.",
+  "it": "[MOTORE] LibreOffice non ancora presente: proporrò di scaricarlo per Word, Excel e PowerPoint.",
+  "fr": "[MOTEUR] LibreOffice pas encore présent : je proposerai de le télécharger pour Word, Excel et PowerPoint.",
+  "zh": "[引擎] 尚无 LibreOffice：处理 Word、Excel 和 PowerPoint 时会提示下载。"
+ },
+ "[ПРОПУСК] Для \"{0}\" нужен LibreOffice, его пока нет.": {
+  "en": "[SKIPPED] \"{0}\" needs LibreOffice, which is not here yet.",
+  "de": "[ÜBERSPRUNGEN] \"{0}\" benötigt LibreOffice, das noch fehlt.",
+  "es": "[OMITIDO] \"{0}\" necesita LibreOffice, que aún no está.",
+  "it": "[SALTATO] \"{0}\" richiede LibreOffice, non ancora presente.",
+  "fr": "[IGNORÉ] \"{0}\" nécessite LibreOffice, pas encore présent.",
+  "zh": "[跳过] \"{0}\" 需要 LibreOffice，目前尚无。"
+ },
+ "Без Tesseract распознать скан нельзя. Запустите ещё раз и согласитесь на загрузку.": {
+  "en": "A scan cannot be read without Tesseract. Run the tool again and accept the download.",
+  "de": "Ohne Tesseract lässt sich der Scan nicht erkennen. Starten Sie erneut und stimmen Sie dem Download zu.",
+  "es": "Sin Tesseract no se puede reconocer el escaneo. Ejecute de nuevo y acepte la descarga.",
+  "it": "Senza Tesseract non è possibile riconoscere la scansione. Riavvii e accetti il download.",
+  "fr": "Sans Tesseract, le scan ne peut pas être reconnu. Relancez et acceptez le téléchargement.",
+  "zh": "没有 Tesseract 无法识别扫描件。请重新运行并同意下载。"
+ },
+ "Скачать {0} сейчас? {1} Всё ляжет в папку набора, в Windows ничего не устанавливается.": {
+  "en": "Download {0} now? {1} Everything goes into the toolkit folder, nothing is installed in Windows.",
+  "de": "{0} jetzt herunterladen? {1} Alles landet im Ordner des Toolkits, in Windows wird nichts installiert.",
+  "es": "¿Descargar {0} ahora? {1} Todo queda en la carpeta del kit, no se instala nada en Windows.",
+  "it": "Scaricare {0} adesso? {1} Tutto finisce nella cartella del kit, in Windows non si installa nulla.",
+  "fr": "Télécharger {0} maintenant ? {1} Tout va dans le dossier du kit, rien n'est installé dans Windows.",
+  "zh": "现在下载 {0} 吗？{1} 所有文件都放在工具包文件夹中，不会在 Windows 中安装任何内容。"
+ },
+ "Скачать? (Д/Н): ": {
+  "en": "Download? (Y/N): ",
+  "de": "Herunterladen? (J/N): ",
+  "es": "¿Descargar? (S/N): ",
+  "it": "Scaricare? (S/N): ",
+  "fr": "Télécharger ? (O/N) : ",
+  "zh": "下载？(Y/N)："
+ },
+ "Чтобы превратить Word, Excel и PowerPoint в PDF, нужен бесплатный LibreOffice.": {
+  "en": "Converting Word, Excel and PowerPoint to PDF needs the free LibreOffice.",
+  "de": "Um Word, Excel und PowerPoint in PDF umzuwandeln, wird das kostenlose LibreOffice benötigt.",
+  "es": "Para convertir Word, Excel y PowerPoint a PDF se necesita LibreOffice, que es gratuito.",
+  "it": "Per convertire Word, Excel e PowerPoint in PDF serve LibreOffice, che è gratuito.",
+  "fr": "Pour convertir Word, Excel et PowerPoint en PDF, il faut LibreOffice, qui est gratuit.",
+  "zh": "将 Word、Excel 和 PowerPoint 转换为 PDF 需要免费的 LibreOffice。"
+ },
+ "Чтобы прочитать скан, нужна бесплатная программа распознавания Tesseract.": {
+  "en": "Reading a scan needs Tesseract, a free text recognition program.",
+  "de": "Um einen Scan zu lesen, wird das kostenlose Erkennungsprogramm Tesseract benötigt.",
+  "es": "Para leer un escaneo se necesita Tesseract, un programa gratuito de reconocimiento.",
+  "it": "Per leggere una scansione serve Tesseract, un programma gratuito di riconoscimento.",
+  "fr": "Pour lire un scan, il faut Tesseract, un programme gratuit de reconnaissance.",
+  "zh": "读取扫描件需要免费的文字识别程序 Tesseract。"
+ },
+ "Чтобы прочитать старые форматы (.doc, .ppt, .rtf, .odt), нужен бесплатный LibreOffice.": {
+  "en": "Reading old formats (.doc, .ppt, .rtf, .odt) needs the free LibreOffice.",
+  "de": "Um alte Formate (.doc, .ppt, .rtf, .odt) zu lesen, wird das kostenlose LibreOffice benötigt.",
+  "es": "Para leer formatos antiguos (.doc, .ppt, .rtf, .odt) se necesita LibreOffice, que es gratuito.",
+  "it": "Per leggere i formati vecchi (.doc, .ppt, .rtf, .odt) serve LibreOffice, che è gratuito.",
+  "fr": "Pour lire les anciens formats (.doc, .ppt, .rtf, .odt), il faut LibreOffice, qui est gratuit.",
+  "zh": "读取旧格式（.doc、.ppt、.rtf、.odt）需要免费的 LibreOffice。"
+ },
+ "в скачанном файле нет {0}": {
+  "en": "{0} is missing from the downloaded file",
+  "de": "{0} fehlt in der heruntergeladenen Datei",
+  "es": "{0} no está en el archivo descargado",
+  "it": "{0} manca nel file scaricato",
+  "fr": "{0} est absent du fichier téléchargé",
+  "zh": "下载的文件中没有 {0}"
+ },
+ "контрольная сумма файла не совпала, файл не использую": {
+  "en": "the file checksum does not match, the file is not used",
+  "de": "die Prüfsumme stimmt nicht, die Datei wird nicht verwendet",
+  "es": "la suma de comprobación no coincide, no se usa el archivo",
+  "it": "il checksum non corrisponde, il file non viene usato",
+  "fr": "la somme de contrôle ne correspond pas, le fichier n'est pas utilisé",
+  "zh": "文件校验和不匹配，不使用该文件"
+ },
+ "мало места на диске, нужно около {0} МБ": {
+  "en": "not enough disk space, about {0} MB needed",
+  "de": "zu wenig Speicherplatz, etwa {0} MB nötig",
+  "es": "poco espacio en disco, se necesitan unos {0} MB",
+  "it": "spazio su disco insufficiente, servono circa {0} MB",
+  "fr": "espace disque insuffisant, environ {0} Mo nécessaires",
+  "zh": "磁盘空间不足，约需 {0} MB"
+ },
+ "папка {0} уже есть, но программы в ней нет. Переименуйте её и повторите": {
+  "en": "folder {0} exists but the program is not in it. Rename the folder and try again",
+  "de": "Ordner {0} existiert, enthält aber das Programm nicht. Benennen Sie ihn um und versuchen Sie es erneut",
+  "es": "la carpeta {0} ya existe, pero el programa no está en ella. Cámbiele el nombre y repita",
+  "it": "la cartella {0} esiste già ma non contiene il programma. La rinomini e riprovi",
+  "fr": "le dossier {0} existe déjà mais ne contient pas le programme. Renommez-le et réessayez",
+  "zh": "文件夹 {0} 已存在，但其中没有该程序。请重命名后重试"
+ },
+ "распаковка не удалась (код {0})": {
+  "en": "unpacking failed (code {0})",
+  "de": "Entpacken fehlgeschlagen (Code {0})",
+  "es": "error al descomprimir (código {0})",
+  "it": "estrazione non riuscita (codice {0})",
+  "fr": "échec de la décompression (code {0})",
+  "zh": "解压失败（代码 {0}）"
+ },
+ "   Связь прервалась, продолжаю...": {
+  "en": "   Connection lost, resuming...",
+  "de": "   Verbindung unterbrochen, wird fortgesetzt...",
+  "es": "   Se cortó la conexión, continúo...",
+  "it": "   Connessione interrotta, riprendo...",
+  "fr": "   Connexion interrompue, reprise...",
+  "zh": "   连接中断，正在继续..."
+ },
+ "файл скачался не полностью": {
+  "en": "the file was not downloaded completely",
+  "de": "die Datei wurde nicht vollständig heruntergeladen",
+  "es": "el archivo no se descargó por completo",
+  "it": "il file non è stato scaricato completamente",
+  "fr": "le fichier n'a pas été téléchargé entièrement",
+  "zh": "文件未完整下载"
+ },
+ "Загрузка около 360 МБ, на диске займёт 1,5 ГБ, один раз.": {
+  "en": "Download about 360 MB, 1.5 GB on disk, once.",
+  "de": "Download etwa 360 MB, 1,5 GB auf der Festplatte, einmalig.",
+  "es": "Descarga de unos 360 MB, 1,5 GB en disco, una sola vez.",
+  "it": "Download di circa 360 MB, 1,5 GB su disco, una sola volta.",
+  "fr": "Téléchargement d'environ 360 Mo, 1,5 Go sur le disque, une seule fois.",
+  "zh": "下载约 360 MB，占用磁盘 1.5 GB，仅需一次。"
+ },
+ "Загрузка около 30 МБ, на диске займёт 80 МБ, один раз.": {
+  "en": "Download about 30 MB, 80 MB on disk, once.",
+  "de": "Download etwa 30 MB, 80 MB auf der Festplatte, einmalig.",
+  "es": "Descarga de unos 30 MB, 80 MB en disco, una sola vez.",
+  "it": "Download di circa 30 MB, 80 MB su disco, una sola volta.",
+  "fr": "Téléchargement d'environ 30 Mo, 80 Mo sur le disque, une seule fois.",
+  "zh": "下载约 30 MB，占用磁盘 80 MB，仅需一次。"
+ },
+ "\nНи один файл не удалось превратить в PDF.": {
+  "en": "\nNone of the files could be converted to PDF.",
+  "de": "\nKeine der Dateien konnte in PDF umgewandelt werden.",
+  "es": "\nNo se pudo convertir ningún archivo a PDF.",
+  "it": "\nNessun file è stato convertito in PDF.",
+  "fr": "\nAucun fichier n'a pu être converti en PDF.",
+  "zh": "\n没有任何文件能转换为 PDF。"
+ },
+ "Продолжаю, перезапускать программу не нужно.\n": {
+  "en": "Continuing, no need to restart the program.\n",
+  "de": "Es geht weiter, ein Neustart des Programms ist nicht nötig.\n",
+  "es": "Continúo, no hace falta reiniciar el programa.\n",
+  "it": "Proseguo, non serve riavviare il programma.\n",
+  "fr": "Je continue, inutile de relancer le programme.\n",
+  "zh": "继续运行，无需重新启动程序。\n"
+ },
+ "[!] НУЖЕН ПЕРЕЗАПУСК: закройте это окно и запустите программу ещё раз. Всё скачанное сохранилось.": {
+  "en": "[!] RESTART NEEDED: close this window and run the program again. Everything downloaded has been kept.",
+  "de": "[!] NEUSTART NÖTIG: Schließen Sie dieses Fenster und starten Sie das Programm erneut. Alles Heruntergeladene bleibt erhalten.",
+  "es": "[!] HAY QUE REINICIAR: cierre esta ventana y ejecute el programa de nuevo. Todo lo descargado se ha conservado.",
+  "it": "[!] RIAVVIO NECESSARIO: chiuda questa finestra e avvii di nuovo il programma. Tutto ciò che è stato scaricato è conservato.",
+  "fr": "[!] REDÉMARRAGE NÉCESSAIRE : fermez cette fenêtre et relancez le programme. Tout ce qui a été téléchargé est conservé.",
+  "zh": "[!] 需要重新启动：请关闭此窗口并再次运行程序。已下载的内容均已保留。"
  }
 }

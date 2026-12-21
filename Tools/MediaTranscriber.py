@@ -69,8 +69,8 @@ if missing_libraries:
 
     if installed_ok:
         print(tr('\n[СИСТЕМА] Все компоненты успешно интегрированы в окружение!'))
-        input(tr('Нажмите Enter, чтобы закрыть окно, и запустите утилиту заново.'))
-        sys.exit()
+        from portable_apps import continue_after_setup
+        continue_after_setup()
     else:
         print(tr('\n[ОШИБКА АВТОУСТАНОВКИ]: {0}').format(last_error))
         print(tr('Не удалось найти рабочий python.exe для установки библиотек.'))

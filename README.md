@@ -1,76 +1,88 @@
 # Engineering AI Toolkit
 
-**Портативная инженерная экосистема:** набор утилит для флешки. Готовит проектную документацию, чертежи и записи совещаний к работе с ИИ-ассистентами (Claude, ChatGPT), а персональные данные из них вычищает заранее.
+**Бесплатный набор утилит для Windows: готовит ваши файлы к работе с ChatGPT, Claude и другими ИИ, а заодно решает мелкие домашние задачи с фото, видео и документами.**
+
+Одна папка на компьютере или флешке. В Windows ничего не устанавливается, права администратора не нужны. Обработка идёт на вашем компьютере.
 
 *English summary below.*
 
-## Зачем
+## Что можно сделать
 
-Инженеру, который работает с ИИ, мешают три вещи. ИИ плохо читает PDF-сканы, Excel и чертежи. У проектов Claude есть лимиты на объём загружаемого контекста. И в документах есть то, что отдавать в облако нельзя: ФИО, телефоны, паспортные данные.
+**Для всех**
 
-Набор решает все три задачи на любом компьютере с Windows, без установки программ и без прав администратора. Python и библиотеки ставятся в папку рядом со скриптами при первом запуске.
+| Задача | Утилита |
+|---|---|
+| Фото с айфона (HEIC) не открываются → сделать JPG | PhotoTools |
+| Одинаковые фото забили диск → найти дубли | PhotoTools |
+| Файлы `IMG_4821` → имена по дате съёмки, с возможностью вернуть старые | PhotoTools |
+| Длинное голосовое, лекция или созвон → текст | MediaTranscriber |
+| Word, Excel, PowerPoint, картинки → PDF, склеить или убрать страницы | OfficeToPDF |
+| Документ или скан PDF → чистый текст, удобный для ИИ | OfficeConverter |
+| Вырезать фрагмент видео, достать звук, поменять размер кадра | Downloader |
 
-```
-документ / чертёж / видео  →  Markdown  →  обезличивание  →  склейка в тома  →  Claude Projects
-```
+**Если вы работаете с документами**
 
-## Что внутри
-
-| № в меню | Утилита | Что делает |
+| Кто вы | Задача | Утилита |
 |---|---|---|
-| 1 | **OfficeConverter** | Word, Excel, PowerPoint, PDF → Markdown, без MS Office. Сканы распознаёт через OCR (Tesseract), сложные таблицы — через Docling. |
-| 2 | **OfficeToPDF** | Офисные файлы и изображения → PDF с сохранением форматирования (LibreOffice или MS Office). |
-| 3 | **MediaTranscriber** | Видео и аудио → текст (Whisper), полностью локально. |
-| 4 | **ContextMerger** | Склеивает папку нормативов (.md/.txt) в плотные «тома» под лимиты Claude Projects. |
-| 5 | **Anonymizer** | Заменяет ФИО, телефоны, e-mail, паспортные данные и ИНН на метки перед отправкой в ИИ. |
-| 6 | **CADtoMD** | Чертежи AutoCAD → Markdown для ИИ. Из DXF: все тексты и атрибуты блоков со слоями, суммарные длины линий по слоям. Из DWG: тексты, выноски и штампы, найденные в двоичном файле. |
-| 7 | **Downloader** | Скачивание видео по ссылке (yt-dlp) для последующей расшифровки. Для файлов на компьютере — обрезка фрагмента, извлечение звука, смена размера кадра (например, 1800×1200 → 1024×768: вписать, обрезать края или добавить полосы), стабилизация дрожащего видео и шумодав. |
-| 8 | **PhotoTools** | HEIC → JPG, поиск дубликатов фото, переименование фото и видео по дате съёмки (EXIF / метаданные видео / дата в имени) с журналом и откатом. |
-| 9 | — | Обновление yt-dlp. |
-| U | **Updater** | Проверка и установка новой версии набора с GitHub (только по нажатию; Python и библиотеки не переустанавливаются). |
+| Юрист, нормоконтролёр, студент | Собрать десятки документов в несколько файлов под лимиты ИИ | ContextMerger |
+| Проектировщик | Чертёж DXF или DWG → тексты, штампы, длины линий по слоям | CADtoMD |
+| Бухгалтер, кадровик, любой, у кого в файле чужие данные | Заменить ФИО, телефоны, e-mail, паспорта и ИНН на метки | Anonymizer |
 
-Вспомогательное: `core_paths.py` — общий разбор перетащенных в окно путей и обход папок. `compare_docling.py` — сравнение качества распознавания таблиц в PDF двумя движками (MarkItDown и Docling).
+⚠️ Anonymizer ищет по шаблонам и может что-то пропустить. Перед отправкой в ИИ просмотрите результат глазами.
 
-## Как запустить
+## Как начать
 
-1. Скопируйте `Launcher.bat` и папку `Tools` на флешку или в любую папку.
-2. Запустите `Launcher.bat`. При первом запуске скачается портативный Python (~11 МБ) и нужные библиотеки. Интернет нужен только в этот раз.
-3. Выберите пункт меню и перетащите файл или папку в окно.
+1. На этой странице нажмите зелёную кнопку **Code**, затем **Download ZIP**.
+2. Распакуйте архив в любую папку или на флешку.
+3. Запустите `Launcher.bat`, выберите номер утилиты и перетащите файл или папку в окно.
 
-Для OCR сканов нужен Tesseract, для PDF с форматированием — LibreOffice или MS Office. Если их нет, утилита скажет об этом.
+Больше ничего искать и скачивать не нужно. При первом запуске набор сам загрузит то, что ему требуется, в свою же папку:
 
-## Язык интерфейса
+| Что | Когда | Сколько |
+|---|---|---|
+| Python и библиотеки | при первом запуске утилиты | от 11 МБ, для расшифровки аудио 400–500 МБ |
+| Модель расшифровки Whisper | при первой расшифровке | около 150 МБ |
+| Docling (точный разбор таблиц в PDF) | только если выбрать этот режим | около 2 ГБ |
+| LibreOffice | когда впервые понадобится, спросит разрешения | около 360 МБ, на диске 1,5 ГБ |
+| Tesseract (распознавание сканов) | когда впервые понадобится, спросит разрешения | около 30 МБ, на диске 80 МБ |
 
-Русский, English, Deutsch, Español, Italiano, Français, 简体中文 — язык берётся из настроек Windows, сменить можно пунктом **L** в меню. Переводы машинные: исправления приветствуются.
+LibreOffice и Tesseract берутся с официальных страниц проектов и проверяются по контрольной сумме. Папку можно перенести на другой компьютер вместе со всем скачанным.
+
+**Windows предупреждает о неизвестном файле?** Так она встречает любой скачанный `.bat` без платной подписи. Весь код открыт: его можно прочитать здесь до запуска.
+
+## Обновление и язык
+
+- Когда выходит новая версия, в меню появляется строка об этом. Обновление ставится пунктом **U**, только по вашему нажатию.
+- Русский, English, Deutsch, Español, Italiano, Français, 简体中文. Язык берётся из Windows, сменить можно пунктом **L**. Переводы машинные, исправления приветствуются.
 
 ## Ограничения
 
-- **Anonymizer ищет по шаблонам** (регулярные выражения). Гарантии полной обезличенности он не даёт: перед отправкой конфиденциальных документов результат нужно просмотреть глазами.
-- **Downloader** используйте только для своего контента или там, где скачивание разрешено правилами площадки.
-- Работает под Windows (батники, портативный Python для Windows).
+- Только Windows, 64-разрядная.
+- Утилиты работают в текстовом окне. Обычный интерфейс в планах.
+- Downloader используйте для своих видео или там, где скачивание разрешено правилами площадки.
 
-## Как сделано
+## Кто это сделал
 
-Инструменты придуманы мной для своей работы. Код написан ИИ-агентами (Claude) по моей постановке, а проверку на реальных проектных документах и доводку до рабочего состояния делал я. Проект живой: утилиты дорабатываются по мере появления новых задач. История изменений — в [CHANGELOG.md](CHANGELOG.md).
-
-**Автор:** Дмитрий Горчаков — главный инженер-конструктор, мосты и инфраструктура. [LinkedIn](https://www.linkedin.com/in/dmitriygorchakov/)
+Дмитрий Горчаков, инженер-мостовик. Собрал набор для себя, теперь делюсь. Код написан ИИ-агентами (Claude) по моей постановке, проверял я сам, на своих файлах. Ошибки и идеи пишите в [Issues](../../issues).
 
 ---
 
 ## English summary
 
-A portable Windows toolkit (runs from a USB stick, no installation or admin rights) that prepares engineering documents for AI assistants:
+A free portable toolkit for Windows. It prepares your files for ChatGPT, Claude and other AI assistants, and handles small everyday jobs with photos, video and documents. One folder, no installation, no admin rights, processing happens on your computer.
 
-- **OfficeConverter**: Word/Excel/PowerPoint/PDF → Markdown, with OCR for scans and Docling for complex tables
-- **CADtoMD**: AutoCAD drawings → Markdown for AI (DXF: texts, block attributes, line lengths per layer; DWG: texts found in the binary file)
-- **Anonymizer**: masks names, phone numbers, e-mails, passport data and tax IDs before anything goes to the cloud (pattern-based, review the output)
-- **ContextMerger**: packs standards and specs into dense volumes that fit Claude Projects limits
-- **MediaTranscriber**: local speech-to-text (Whisper)
-- Plus PDF conversion, a media downloader and photo tools
+- **PhotoTools**: iPhone HEIC to JPG, duplicate photos, renaming by date taken
+- **MediaTranscriber**: voice messages, lectures and calls to text
+- **OfficeToPDF**: Word, Excel, PowerPoint and images to PDF
+- **OfficeConverter**: documents and scanned PDFs to clean text for AI
+- **Downloader**: download, trim and resize video
+- **ContextMerger**: merge many documents into a few files that fit AI limits
+- **CADtoMD**: text, title blocks and line lengths from DXF/DWG drawings
+- **Anonymizer**: replaces names, phones, e-mails and ID numbers with labels (pattern-based, built for Russian data, always review the output)
 
-Interface languages: Russian, English, German, Spanish, Italian, French, Simplified Chinese. The language follows Windows; change it with menu item **L**. Translations are machine-made, corrections are welcome.
+**To start:** Code → Download ZIP → unpack → run `Launcher.bat`. Anything else the toolkit needs is downloaded into its own folder; it asks before the large downloads.
 
-Designed by a bridge engineer for his own daily work. The code was written by AI agents (Claude) to my specification; I tested it on real project documents and brought it into everyday use.
+Interface languages: English, German, Spanish, Italian, French, Simplified Chinese, Russian.
 
 ## License
 

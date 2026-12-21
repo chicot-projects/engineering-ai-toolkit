@@ -26,8 +26,11 @@ def ensure_heic_support():
             import pillow_heif
             from PIL import Image
             print(tr('\n[СИСТЕМА] Настройка завершена!'))
-            input(tr('Нажмите Enter, чтобы закрыть окно, и запустите утилиту заново.'))
-            sys.exit()
+            return pillow_heif, Image
+        except ImportError:
+            # Библиотеки поставлены, но в этом запуске ещё не видны
+            from portable_apps import continue_after_setup
+            continue_after_setup()
         except Exception as e:
             print(tr('\n[ОШИБКА АВТОУСТАНОВКИ]: {0}').format(e))
             input(tr('Нажмите Enter для выхода...'))

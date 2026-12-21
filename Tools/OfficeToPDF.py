@@ -2,6 +2,7 @@ import os, sys, warnings, io, subprocess, shutil
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i18n import tr
+from portable_apps import find_soffice, ensure_soffice, has_ms_office
 from core_paths import parse_dragged_paths, scan_files
 
 # ЗАВИСИМОСТИ (comtypes не проверяем тут — он опциональный запасной вариант
@@ -48,8 +49,8 @@ if missing_libraries:
 
     if installed_ok:
         print(tr('\n[СИСТЕМА] Все компоненты успешно интегрированы в окружение!'))
-        input(tr('Нажмите Enter, чтобы закрыть окно, и запустите утилиту заново.'))
-        sys.exit()
+        from portable_apps import continue_after_setup
+        continue_after_setup()
     else:
         print(tr('\n[ОШИБКА АВТОУСТАНОВКИ]: {0}').format(last_error))
         print(tr('Попробуйте вручную: python -m pip install ') + ' '.join(missing_libraries))
@@ -64,37 +65,10 @@ pillow_heif.register_heif_opener()
 SCRIPT_DIR = os.path.dirname(os.path.abspath(__file__))
 
 
-def find_libreoffice():
-    """Ищет soffice.exe в порядке приоритета:
-    1) Портативная версия прямо рядом со скриптами (Програмки/LibreOfficePortable)
-    2) Портативная версия на уровень выше — в корне флешки, рядом с Launcher.bat
-    3) LibreOffice, установленный в системе
-    4) soffice где-нибудь в PATH
-    Возвращает путь или None.
-    """
-    parent_dir = os.path.dirname(SCRIPT_DIR)
-    portable_subdirs = ['libreoffice', 'LibreOffice']
-    portable_bases = [SCRIPT_DIR, parent_dir]
-    portable_candidates = [
-        os.path.join(base, 'LibreOfficePortable', 'App', sub, 'program', 'soffice.exe')
-        for base in portable_bases
-        for sub in portable_subdirs
-    ]
-    system_candidates = [
-        r'C:\Program Files\LibreOffice\program\soffice.exe',
-        r'C:\Program Files (x86)\LibreOffice\program\soffice.exe',
-    ]
-    for path in portable_candidates + system_candidates:
-        if os.path.exists(path):
-            return path
-    found = shutil.which('soffice')
-    if found:
-        return found
-    return None
-
-
 def find_ms_office():
     """Проверяет, можно ли достучаться до MS Office через COM (comtypes)."""
+    if not has_ms_office():
+        return False
     try:
         import comtypes.client
         return True
@@ -102,7 +76,7 @@ def find_ms_office():
         return False
 
 
-LIBREOFFICE_PATH = find_libreoffice()
+LIBREOFFICE_PATH = find_soffice()
 HAS_MS_OFFICE = find_ms_office()
 
 print(tr('===================================================\n    УНИВЕРСАЛЬНЫЙ PDF-КОМБАЙН (ВЕРСИЯ 4.0 — LIBREOFFICE)\n==================================================='))
@@ -111,11 +85,7 @@ if LIBREOFFICE_PATH:
 elif HAS_MS_OFFICE:
     print(tr('[ДВИЖОК] LibreOffice не найден, буду использовать Microsoft Office (COM)'))
 else:
-    print(tr('[ВНИМАНИЕ] Не найден ни LibreOffice, ни Microsoft Office!'))
-    print(tr('Конвертация Word/Excel/PowerPoint работать не будет — только PDF и картинки.'))
-    print(tr('Как это исправить: скачайте LibreOffice Portable с portableapps.com'))
-    print(rf'и распакуйте в папку "{SCRIPT_DIR}\LibreOfficePortable"')
-    print(rf'(или в корень флешки: "{os.path.dirname(SCRIPT_DIR)}\LibreOfficePortable")')
+    print(tr('[ДВИЖОК] LibreOffice пока нет: для Word, Excel и PowerPoint предложу скачать.'))
 print(tr('\nПеретащите сюда ОДИН файл ЛЮБОГО формата\n(PDF, Word, Excel, PPTX, TXT, JPG, PNG, HEIC, WEBP),\nлибо ПАПКУ — тогда обработаются сразу ВСЕ подходящие файлы внутри неё.\n'))
 
 
@@ -196,11 +166,19 @@ try:
 
     print(tr('\nНайдено файлов: {0}\nШаг 1: Конвертация файлов в PDF...').format(len(files_to_process)))
     pdf_files, temp_files = [], []
+    office_exts = ('.docx', '.doc', '.xlsx', '.xls', '.pptx', '.ppt', '.txt')
+    if not LIBREOFFICE_PATH and not HAS_MS_OFFICE and any(f.lower().endswith(office_exts) for f in files_to_process):
+        LIBREOFFICE_PATH = ensure_soffice(tr('Чтобы превратить Word, Excel и PowerPoint в PDF, нужен бесплатный LibreOffice.'))
     for f_path in files_to_process:
         res_pdf = convert_to_pdf(f_path)
         if res_pdf:
             pdf_files.append(res_pdf)
             if res_pdf != f_path: temp_files.append(res_pdf)
+
+    if not pdf_files:
+        print(tr('\nНи один файл не удалось превратить в PDF.'))
+        input(tr('\nНажмите Enter, чтобы закрыть окно...'))
+        sys.exit()
 
     print(tr('\nШаг 2: Настройка сборки итогового документа...\n1 - Настройка каждого файла по отдельности\n2 - Объединить все файлы в один единый PDF'))
     main_choice = input(tr('Ваш выбор (1 или 2): ')).strip()

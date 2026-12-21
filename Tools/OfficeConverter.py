@@ -8,6 +8,7 @@ import tempfile
 warnings.filterwarnings("ignore", category=RuntimeWarning)
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from i18n import tr
+from portable_apps import find_tesseract, find_soffice, ensure_tesseract, ensure_soffice, has_ms_office
 
 # ЗАВИСИМОСТИ ТОЛЬКО ДЛЯ ОФИСНЫХ ФАЙЛОВ (без Whisper/MoviePy!)
 required_libraries = {
@@ -52,8 +53,8 @@ if missing_libraries:
 
     if installed_ok:
         print(tr('\n[СИСТЕМА] Все компоненты успешно интегрированы в окружение!'))
-        input(tr('Нажмите Enter, чтобы закрыть окно, и запустите конвертер заново.'))
-        sys.exit()
+        from portable_apps import continue_after_setup
+        continue_after_setup()
     else:
         print(tr('\n[ОШИБКА АВТОУСТАНОВКИ]: {0}').format(last_error))
         print(tr('Не удалось найти рабочий python.exe для установки библиотек.'))
@@ -159,63 +160,6 @@ LEGACY_MAP = {
     '.ppt': 'pptx',
     '.odp': 'pptx',
 }
-
-
-def find_tesseract():
-    """Ищет tesseract.exe в порядке приоритета — та же логика, что и для
-    LibreOffice: сначала портативная копия рядом со скриптами или в корне
-    флешки, потом обычная системная установка, потом PATH.
-
-    У Tesseract нет официальной "портативной" версии — но после обычной
-    установки на любом одном компьютере получившуюся папку
-    C:\\Program Files\\Tesseract-OCR можно просто СКОПИРОВАТЬ на флешку
-    как TesseractPortable — она не требует реестра для своей работы.
-    """
-    parent_dir = os.path.dirname(SCRIPT_DIR)
-    portable_candidates = [
-        os.path.join(SCRIPT_DIR, 'TesseractPortable', 'tesseract.exe'),
-        os.path.join(parent_dir, 'TesseractPortable', 'tesseract.exe'),
-    ]
-    system_candidates = [
-        r'C:\Program Files\Tesseract-OCR\tesseract.exe',
-        r'C:\Program Files (x86)\Tesseract-OCR\tesseract.exe',
-    ]
-    for path in portable_candidates + system_candidates:
-        if os.path.exists(path):
-            return path
-    return shutil.which('tesseract')
-
-
-def find_soffice():
-    """Ищет soffice.exe (LibreOffice): сначала портативная копия рядом со
-    скриптами или в корне флешки (в любой папке, чьё имя начинается с
-    "LibreOffice", на любой глубине до 6 уровней), потом системная
-    установка, потом PATH."""
-    parent_dir = os.path.dirname(SCRIPT_DIR)
-    for base in (SCRIPT_DIR, parent_dir, os.path.dirname(parent_dir)):
-        try:
-            entries = os.listdir(base)
-        except OSError:
-            continue
-        for name in entries:
-            if not name.lower().startswith('libreoffice'):
-                continue
-            root = os.path.join(base, name)
-            if not os.path.isdir(root):
-                continue
-            root_depth = root.count(os.sep)
-            for dirpath, dirnames, filenames in os.walk(root):
-                if dirpath.count(os.sep) - root_depth > 6:
-                    dirnames[:] = []
-                    continue
-                for fn in filenames:
-                    if fn.lower() == 'soffice.exe':
-                        return os.path.join(dirpath, fn)
-    for path in (r'C:\Program Files\LibreOffice\program\soffice.exe',
-                 r'C:\Program Files (x86)\LibreOffice\program\soffice.exe'):
-        if os.path.exists(path):
-            return path
-    return shutil.which('soffice')
 
 
 def convert_via_msoffice(legacy_files, work_root):
@@ -328,6 +272,18 @@ def convert_legacy_files(legacy_files, soffice_path, work_root):
 TESSERACT_PATH = find_tesseract()
 if TESSERACT_PATH:
     pytesseract.pytesseract.tesseract_cmd = TESSERACT_PATH
+_TESSERACT_ASKED = False
+
+
+def need_tesseract():
+    """Перед первым сканом: если Tesseract нет, один раз за запуск предложить скачать."""
+    global TESSERACT_PATH, _TESSERACT_ASKED
+    if not TESSERACT_PATH and not _TESSERACT_ASKED:
+        _TESSERACT_ASKED = True
+        TESSERACT_PATH = ensure_tesseract(tr('Чтобы прочитать скан, нужна бесплатная программа распознавания Tesseract.'))
+        if TESSERACT_PATH:
+            pytesseract.pytesseract.tesseract_cmd = TESSERACT_PATH
+    return TESSERACT_PATH
 
 
 def ocr_pdf(file_path):
@@ -343,7 +299,7 @@ def ocr_pdf(file_path):
     свидетельств), где Tesseract "из коробки" путает фоновый узор
     с текстом.
     """
-    if not TESSERACT_PATH:
+    if not need_tesseract():
         return None
     from PIL import ImageOps, ImageEnhance, ImageFilter
     doc = fitz.open(file_path)
@@ -748,15 +704,13 @@ print('===================================================')
 if TESSERACT_PATH:
     print(tr('[OCR] Найден Tesseract: {0}').format(TESSERACT_PATH))
 else:
-    print(tr('[OCR] Tesseract не найден — сканы/фото документов (PDF без текстового'))
-    print(tr('слоя) распознаваться не будут. См. инструкцию по установке в чате.'))
+    print(tr('[OCR] Tesseract пока нет: если попадётся скан, предложу скачать.'))
 
 SOFFICE_PATH = find_soffice()
 if SOFFICE_PATH:
     print(tr('[LibreOffice] Найден: {0}').format(SOFFICE_PATH))
 else:
-    print(tr('[LibreOffice] Не найден — старые форматы (.doc, .ppt, .rtf, .odt и др.)'))
-    print(tr('прочитать не получится. Положите LibreOfficePortable рядом со скриптами.'))
+    print(tr('[LibreOffice] Пока нет: если попадётся старый формат (.doc, .ppt, .rtf, .odt), предложу скачать.'))
 print()
 print(tr('Перетащите сюда ОДИН файл: PDF, DOCX/DOC (Word), XLSX/XLS (Excel),'))
 print('PPTX/PPT, RTF, ODT/ODS/ODP, TXT, HTML,')
@@ -790,6 +744,8 @@ try:
     converted_map = {}
     if legacy_files:
         work_root = tempfile.mkdtemp(prefix='officeconv_')
+        if not SOFFICE_PATH and not has_ms_office():
+            SOFFICE_PATH = ensure_soffice(tr('Чтобы прочитать старые форматы (.doc, .ppt, .rtf, .odt), нужен бесплатный LibreOffice.'))
         if SOFFICE_PATH:
             print(tr('[КОНВЕРТАЦИЯ] Старых форматов: {0}. Конвертирую через LibreOffice (первый запуск может занять 10-30 сек)...').format(len(legacy_files)))
             converted_map = convert_legacy_files(legacy_files, SOFFICE_PATH, work_root)
@@ -799,8 +755,7 @@ try:
             converted_map.update(convert_via_msoffice(remaining, work_root))
         print(tr('[КОНВЕРТАЦИЯ] Готово: {0} из {1}\n').format(len(converted_map), len(legacy_files)))
         if len(converted_map) < len(legacy_files) and not SOFFICE_PATH:
-            print(tr('[!] LibreOffice не найден. Положите LibreOfficePortable рядом со скриптами'))
-            print(tr('    (или установите LibreOffice), либо используйте MS Office + pywin32.\n'))
+            print(tr('[!] Без LibreOffice эти файлы прочитать не получилось. Запустите ещё раз и согласитесь на загрузку.\n'))
 
     pdf_mode = "1"
     if any(os.path.splitext(f)[1].lower() == '.pdf' for f in files_to_process):
@@ -839,7 +794,7 @@ try:
                 if SOFFICE_PATH:
                     print(tr('[ОШИБКА] LibreOffice не смог сконвертировать "{0}" — пропускаю.').format(file_basename))
                 else:
-                    print(tr('[ПРОПУСК] Для "{0}" нужен LibreOfficePortable — он не найден.').format(file_basename))
+                    print(tr('[ПРОПУСК] Для "{0}" нужен LibreOffice, его пока нет.').format(file_basename))
                 fail_count += 1
                 print()
                 continue
@@ -878,7 +833,7 @@ try:
                     elif TESSERACT_PATH:
                         print(tr('OCR запущен, но текст распознать не удалось (слишком низкое качество скана?).'))
                     else:
-                        print(tr('Tesseract не найден — распознавание сканов недоступно.'))
+                        print(tr('Без Tesseract распознать скан нельзя. Запустите ещё раз и согласитесь на загрузку.'))
                 else:
                     if clean_ext == '.pdf' and CLEAN_PDF_NOISE:
                         try:

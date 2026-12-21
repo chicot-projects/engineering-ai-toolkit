@@ -10,3 +10,6 @@ test_docs/
 output/
 # interface language chosen in the menu (item L)
 Tools/lang.txt
+# LibreOffice and Tesseract downloaded by the tools
+Tools/LibreOffice*/
+Tools/Tesseract*/
